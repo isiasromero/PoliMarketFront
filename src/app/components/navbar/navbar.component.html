@@ -1,0 +1,45 @@
+<nav class="navbar navbar-expand-lg navbar-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" routerLink="/">
+      <i class="fas fa-store"></i>
+      <strong>PoliMarket</strong>
+    </a>
+    <button class="navbar-toggler" type="button" (click)="toggleNavbar()">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" [ngClass]="{ show: !isCollapsed }">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/admin" routerLinkActive="active">
+            <i class="fas fa-users"></i> RRHH
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/ventas" routerLinkActive="active">
+            <i class="fas fa-shopping-cart"></i> Ventas
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/bodega" routerLinkActive="active">
+            <i class="fas fa-warehouse"></i> Bodega
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/proveedores" routerLinkActive="active">
+            <i class="fas fa-handshake"></i> Proveedores
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/entregas" routerLinkActive="active">
+            <i class="fas fa-truck"></i> Entregas
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/tareas" routerLinkActive="active">
+            <i class="fas fa-tasks"></i> Tareas
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

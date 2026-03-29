@@ -1,0 +1,61 @@
+<div class="container-fluid py-4">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          <div class="header-content-entregas">
+            <i class="fas fa-truck fa-lg"></i>
+            <div>
+              <h2 class="mb-0">Gestión de Entregas</h2>
+              <small>Despacho y seguimiento de entregas</small>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="d-flex gap-2">
+            <button
+              class="btn btn-sm btn-primary"
+              (click)="cargarEntregas()"
+              [disabled]="loading">
+              <i class="fas fa-search me-1"></i>
+              <span *ngIf="!loading">Cargar Entregas</span>
+              <span *ngIf="loading">
+                <i class="fas fa-spinner fa-spin me-1"></i>Cargando...
+              </span>
+            </button>
+            <button class="btn btn-sm btn-success">
+              <i class="fas fa-plus me-1"></i>Nueva Entrega
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DataTable Component -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-light">
+          <h5 class="card-title mb-0">
+            <i class="fas fa-dolly me-2"></i>
+            Entregas Pendientes
+          </h5>
+        </div>
+        <div class="card-body p-0">
+          <app-data-table
+            [data]="entregas"
+            [columns]="tableColumns"
+            [actions]="tableActions"
+            [loading]="loading"
+            [paginationConfig]="{ pageSize: 20 }"
+            [searchKeys]="['address', 'clientId', 'id', 'status']"
+            emptyMessage="No hay entregas pendientes en este momento ✓"
+            (actionTriggered)="onTableAction($event)">
+          </app-data-table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

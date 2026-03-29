@@ -1,0 +1,80 @@
+<div class="container-fluid py-4">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          <div class="header-content-admin">
+            <i class="fas fa-users fa-lg"></i>
+            <div>
+              <h2 class="mb-0">Administración RRHH</h2>
+              <small>Autorización y gestión de vendedores</small>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+              <label class="form-label fw-600 mb-2">Filtrar por Vendedor ID</label>
+              <div class="input-group">
+                <input
+                  type="number"
+                  [(ngModel)]="sellerId"
+                  (change)="filtrarAutorizaciones()"
+                  class="form-control"
+                  placeholder="Ej: 1"
+                  min="1">
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  (click)="limpiarFiltros()"
+                  title="Mostrar todas las autorizaciones">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-8 d-flex gap-2">
+              <button
+                class="btn btn-sm btn-success"
+                (click)="abrirFormularioNuevaAutorizacion()">
+                <i class="fas fa-plus me-1"></i>Nueva Autorización
+              </button>
+              <button
+                class="btn btn-sm btn-outline-primary"
+                (click)="recargarAutorizaciones()"
+                title="Refrescar datos">
+                <i class="fas fa-sync me-1"></i>Refrescar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DataTable Component -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-light">
+          <h5 class="card-title mb-0">
+            <i class="fas fa-lock me-2"></i>
+            Autorizaciones del Vendedor #{{ sellerId }}
+          </h5>
+        </div>
+        <div class="card-body p-0">
+          <app-data-table
+            [data]="autorizaciones"
+            [columns]="tableColumns"
+            [actions]="tableActions"
+            [loading]="loading"
+            [paginationConfig]="{ pageSize: 20 }"
+            [searchKeys]="['sellerId', 'system', 'status']"
+            emptyMessage="No hay autorizaciones registradas para este vendedor"
+            (actionTriggered)="onTableAction($event)">
+          </app-data-table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

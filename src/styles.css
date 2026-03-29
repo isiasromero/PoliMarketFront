@@ -1,0 +1,762 @@
+/* ================================================================
+   POLIMARKET - GLOBAL PROFESSIONAL STYLES
+   Clean, Modern, Corporate Design
+   ================================================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Segoe UI', 'Poppins', sans-serif;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ================================================================
+   NAVBAR - PROFESSIONAL DARK TOP BAR
+   ================================================================ */
+
+nav.navbar {
+  background-color: #000000 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+  padding: 0.75rem 2rem !important;
+  border-bottom: 2px solid #111827 !important;
+  min-height: 56px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+nav.navbar-dark {
+  background-color: #000000 !important;
+}
+
+.navbar-brand {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+  margin-right: 2rem !important;
+  letter-spacing: 0.5px;
+}
+
+.navbar-brand i {
+  font-size: 1.3rem;
+  color: #3b82f6;
+}
+
+.navbar-nav {
+  display: flex !important;
+  gap: 0.5rem;
+  margin-left: auto;
+  align-items: center;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+}
+
+.nav-link {
+  color: #d1d5db !important;
+  font-weight: 500;
+  padding: 0.5rem 1rem !important;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  position: relative;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: #ffffff !important;
+  background-color: rgba(59, 130, 246, 0.1);
+}
+
+.nav-link.active {
+  color: #3b82f6 !important;
+  background-color: rgba(59, 130, 246, 0.15);
+  border-bottom: 2px solid #3b82f6;
+}
+
+/* ================================================================
+   MAIN CONTENT AREA
+   ================================================================ */
+
+.container-fluid {
+  flex: 1;
+  padding: 2rem;
+  background-color: #0f172a;
+}
+
+/* ================================================================
+   CARDS - CLEAN AND PROFESSIONAL
+   ================================================================ */
+
+.card {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: box-shadow 0.3s ease;
+  background-color: #1e293b;
+  margin-bottom: 0;
+  border: 1px solid #334155;
+}
+
+.card:hover {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+  border-bottom: 1px solid #334155;
+  padding: 1.2rem 1.5rem;
+  background-color: #0f172a;
+}
+
+.card-header.bg-primary {
+  background-color: #3b82f6;
+  color: white;
+  border-bottom: none;
+}
+
+.card-header.bg-info {
+  background-color: #06b6d4;
+  color: white;
+  border-bottom: none;
+}
+
+.card-header.bg-light {
+  background-color: #0f172a;
+  color: #020f20;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+}
+
+.card-body {
+  padding: 1.5rem;
+  background-color: #1e293b;
+}
+
+.card-body.p-0 {
+  padding: 0;
+}
+
+/* ================================================================
+   FORM ELEMENTS - CLEAN INPUTS
+   ================================================================ */
+
+.form-label {
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+  display: block;
+  font-size: 0.9rem;
+}
+
+.form-control {
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+.form-control:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  outline: none;
+}
+
+.form-control::placeholder {
+  color: #64748b;
+}
+
+.input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input-group .form-control {
+  flex: 1;
+}
+
+/* ================================================================
+   BUTTONS - PROFESSIONAL STYLES
+   ================================================================ */
+
+.btn {
+  border-radius: 6px;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Primary Button */
+.btn-primary {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #2563eb;
+  box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+}
+
+/* Success Button */
+.btn-success {
+  background-color: #10b981;
+  color: white;
+}
+
+.btn-success:hover:not(:disabled) {
+  background-color: #059669;
+  box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+}
+
+/* Info Button */
+.btn-info {
+  background-color: #06b6d4;
+  color: white;
+}
+
+.btn-info:hover:not(:disabled) {
+  background-color: #0891b2;
+  box-shadow: 0 4px 6px rgba(6, 182, 212, 0.2);
+}
+
+/* Outline Buttons */
+.btn-outline-primary {
+  background-color: transparent;
+  color: #60a5fa;
+  border: 1px solid #60a5fa;
+}
+
+.btn-outline-primary:hover:not(:disabled) {
+  background-color: rgba(96, 165, 250, 0.1);
+  color: #93c5fd;
+}
+
+.btn-outline-secondary {
+  background-color: transparent;
+  color: #94a3b8;
+  border: 1px solid #64748b;
+}
+
+.btn-outline-secondary:hover:not(:disabled) {
+  background-color: rgba(148, 163, 184, 0.1);
+  color: #cbd5e1;
+}
+
+.btn-outline-info {
+  background-color: transparent;
+  color: #06b6d4;
+  border: 1px solid #06b6d4;
+}
+
+.btn-outline-info:hover:not(:disabled) {
+  background-color: rgba(6, 182, 212, 0.1);
+  color: #a5f3fc;
+}
+
+.btn-outline-success {
+  background-color: transparent;
+  color: #4ade80;
+  border: 1px solid #4ade80;
+}
+
+.btn-outline-success:hover:not(:disabled) {
+  background-color: rgba(74, 222, 128, 0.1);
+  color: #86efac;
+}
+
+.btn-outline-danger {
+  background-color: transparent;
+  color: #f87171;
+  border: 1px solid #f87171;
+}
+
+.btn-outline-danger:hover:not(:disabled) {
+  background-color: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+}
+
+.btn-outline-warning {
+  background-color: transparent;
+  color: #facc15;
+  border: 1px solid #facc15;
+}
+
+.btn-outline-warning:hover:not(:disabled) {
+  background-color: rgba(250, 204, 21, 0.1);
+  color: #fef08a;
+}
+
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.btn i {
+  font-size: 0.95rem;
+}
+
+/* ================================================================
+   DATA TABLE STYLES
+   ================================================================ */
+
+.table {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.table thead {
+  background-color: #0f172a;
+  border-bottom: 2px solid #334155;
+}
+
+.table thead th {
+  color: #cbd5e1;
+  font-weight: 600;
+  padding: 1rem;
+  border: none;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+}
+
+.table tbody td {
+  padding: 1rem;
+  border-bottom: 1px solid #334155;
+  color: #cbd5e1;
+}
+
+.table tbody tr:hover {
+  background-color: #334155;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ================================================================
+   BADGES - STATUS INDICATORS
+   ================================================================ */
+
+.badge {
+  border-radius: 20px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.badge-success {
+  background-color: #166534;
+  color: #a7f3d0;
+}
+
+.badge-warning {
+  background-color: #854d0e;
+  color: #fef08a;
+}
+
+.badge-danger {
+  background-color: #7f1d1d;
+  color: #fca5a5;
+}
+
+.badge-info {
+  background-color: #164e63;
+  color: #a5f3fc;
+}
+
+.badge-primary {
+  background-color: #1e3a8a;
+  color: #93c5fd;
+}
+
+.badge-secondary {
+  background-color: #475569;
+  color: #cbd5e1;
+}
+
+/* ================================================================
+   RESPONSIVE GRID
+   ================================================================ */
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -0.5rem;
+  margin-left: -0.5rem;
+}
+
+.col-12 {
+  flex: 0 0 100%;
+  padding-right: 0.5rem;
+  padding-left: 0.5rem;
+}
+
+.col-md-1 { flex: 0 0 8.333%; padding: 0.5rem; }
+.col-md-2 { flex: 0 0 16.666%; padding: 0.5rem; }
+.col-md-3 { flex: 0 0 25%; padding: 0.5rem; }
+.col-md-4 { flex: 0 0 33.333%; padding: 0.5rem; }
+.col-md-5 { flex: 0 0 41.666%; padding: 0.5rem; }
+.col-md-6 { flex: 0 0 50%; padding: 0.5rem; }
+.col-md-8 { flex: 0 0 66.666%; padding: 0.5rem; }
+.col-md-12 { flex: 0 0 100%; padding: 0.5rem; }
+
+/* ================================================================
+   SPACING UTILITIES
+   ================================================================ */
+
+.mb-4 { margin-bottom: 2rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-0 { margin-bottom: 0; }
+
+.mt-4 { margin-top: 2rem; }
+.mt-3 { margin-top: 1.5rem; }
+
+.p-4 { padding: 2rem; }
+.p-3 { padding: 1.5rem; }
+.p-0 { padding: 0; }
+
+.py-4 { padding-top: 2rem; padding-bottom: 2rem; }
+
+.g-2 { gap: 1rem; }
+.g-3 { gap: 1.5rem; }
+
+.gap-2 { gap: 1rem; }
+
+/* ================================================================
+   TEXT UTILITIES
+   ================================================================ */
+
+.text-white { color: #e2e8f0; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+
+.fw-600 { font-weight: 600; }
+.fw-700 { font-weight: 700; }
+
+/* ================================================================
+   FLEXBOX UTILITIES
+   ================================================================ */
+
+.d-flex {
+  display: flex;
+}
+
+.flex-grow-1 {
+  flex: 1;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.align-items-end {
+  align-items: flex-end;
+}
+
+.justify-content-between {
+  justify-content: space-between;
+}
+
+/* ================================================================
+   LOADING SPINNER
+   ================================================================ */
+
+.spinner-border {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: text-bottom;
+  border: 0.25em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spinner-border 0.75s linear infinite;
+}
+
+@keyframes spinner-border {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ================================================================
+   SWEETALERT CUSTOMIZATION
+   ================================================================ */
+
+.swal2-popup {
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  background-color: #1e293b;
+  border: 1px solid #334155;
+}
+
+.swal2-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.swal2-html-container {
+  font-size: 0.95rem;
+  color: #cbd5e1;
+}
+
+.swal2-confirm {
+  background-color: #3b82f6;
+  border-radius: 6px;
+}
+
+.swal2-confirm:hover {
+  background-color: #2563eb;
+}
+
+.swal2-cancel {
+  background-color: #ef4444;
+  border-radius: 6px;
+}
+
+/* ================================================================
+   HEADER CONTENT LAYOUT
+   ================================================================ */
+
+.header-content-admin,
+.header-content-ventas,
+.header-content-proveedores,
+.header-content-entregas,
+.header-content-inventario {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.header-content-admin i,
+.header-content-ventas i,
+.header-content-proveedores i,
+.header-content-entregas i,
+.header-content-inventario i {
+  font-size: 1.8rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.header-content-admin div,
+.header-content-ventas div,
+.header-content-proveedores div,
+.header-content-entregas div,
+.header-content-inventario div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.header-content-admin h2,
+.header-content-ventas h2,
+.header-content-proveedores h2,
+.header-content-entregas h2,
+.header-content-inventario h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: white;
+  margin: 0;
+}
+
+.header-content-admin small,
+.header-content-ventas small,
+.header-content-proveedores small,
+.header-content-entregas small,
+.header-content-inventario small {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+}
+
+/* ================================================================
+   MEDIA QUERIES - RESPONSIVE
+   ================================================================ */
+
+@media (max-width: 768px) {
+  .container-fluid {
+    padding: 1rem;
+  }
+
+  .navbar {
+    padding: 0.5rem 1rem !important;
+  }
+
+  .navbar-brand {
+    font-size: 0.95rem;
+  }
+
+  .nav-link {
+    padding: 0.4rem 0.6rem !important;
+    font-size: 0.8rem;
+  }
+
+  .card {
+    margin-bottom: 1rem;
+  }
+
+  .card-header {
+    padding: 1rem;
+  }
+
+  .card-body {
+    padding: 1rem;
+  }
+
+  .btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .col-md-1,
+  .col-md-2,
+  .col-md-3,
+  .col-md-4,
+  .col-md-5,
+  .col-md-6,
+  .col-md-8,
+  .col-md-12 {
+    flex: 0 0 100%;
+  }
+
+  .g-2 { gap: 0.75rem; }
+  .g-3 { gap: 1rem; }
+}
+
+@media (max-width: 480px) {
+  .navbar-nav {
+    gap: 0.2rem;
+  }
+
+  .nav-link {
+    padding: 0.3rem 0.4rem !important;
+    font-size: 0.7rem;
+  }
+
+  .table {
+    font-size: 0.8rem;
+  }
+
+  .table thead th,
+  .table tbody td {
+    padding: 0.5rem;
+  }
+}
+
+/* ================================================================
+   MATERIAL DESIGN - DARK MODE OVERRIDE
+   ================================================================ */
+
+/* Material Form Field */
+.mat-mdc-form-field-focused .mdc-notched-outline__leading,
+.mat-mdc-form-field-focused .mdc-notched-outline__notch,
+.mat-mdc-form-field-focused .mdc-notched-outline__trailing {
+  border-color: #60a5fa !important;
+}
+
+.mat-mdc-text-field-wrapper {
+  background-color: transparent !important;
+}
+
+.mat-mdc-form-field-infix {
+  color: #e2e8f0 !important;
+}
+
+.mdc-text-field {
+  background-color: #0f172a !important;
+}
+
+.mdc-text-field__input {
+  color: #e2e8f0 !important;
+}
+
+/* Material Table */
+.mat-mdc-table {
+  background-color: #1e293b;
+}
+
+.mat-mdc-header-cell {
+  background-color: #0f172a;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+.mat-mdc-cell {
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+.mat-mdc-row:hover {
+  background-color: #334155 !important;
+}
+
+/* Material Paginator */
+.mat-mdc-paginator {
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-top: 1px solid #334155;
+}
+
+.mat-mdc-paginator-container {
+  background-color: #1e293b;
+}
+
+/* Material Icon Button */
+.mat-mdc-icon-button {
+  color: #cbd5e1;
+}
+
+.mat-mdc-icon-button:hover {
+  background-color: rgba(96, 165, 250, 0.1);
+}
+
+/* Material Icon */
+.mat-icon {
+  color: inherit;
+}

@@ -1,0 +1,105 @@
+<div class="container-fluid py-4">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          <div class="header-content-tareas">
+            <i class="fas fa-tasks fa-lg"></i>
+            <div>
+              <h2 class="mb-0">Tareas Asignadas</h2>
+              <small>Gestión de tareas y actividades</small>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <button
+            class="btn btn-success mb-3"
+            type="button"
+            (click)="abrirModalNuevaTarea()"
+            title="Crear nueva tarea">
+            <i class="fas fa-plus me-1"></i> Nueva Tarea
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tareas Table -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">
+            <i class="fas fa-list-check me-2"></i>
+            Todas las Tareas
+          </h5>
+          <div class="d-flex gap-2 flex-wrap">
+            <button
+              class="btn btn-sm btn-outline-primary"
+              [class.active]="filterStatus === 'PENDIENTE'"
+              (click)="filtrarPorEstado('PENDIENTE')"
+              title="Mostrar tareas pendientes">
+              <i class="fas fa-hourglass me-1"></i>Pendientes
+            </button>
+            <button
+              class="btn btn-sm btn-outline-warning"
+              [class.active]="filterStatus === 'EN_PROGRESO'"
+              (click)="filtrarPorEstado('EN_PROGRESO')"
+              title="Mostrar tareas en progreso">
+              <i class="fas fa-spinner me-1"></i>En Progreso
+            </button>
+            <button
+              class="btn btn-sm btn-outline-success"
+              [class.active]="filterStatus === 'COMPLETADA'"
+              (click)="filtrarPorEstado('COMPLETADA')"
+              title="Mostrar tareas completadas">
+              <i class="fas fa-check me-1"></i>Completadas
+            </button>
+            <button
+              class="btn btn-sm btn-outline-secondary"
+              [class.active]="filterStatus === ''"
+              (click)="filtrarPorEstado('')"
+              title="Limpiar filtros">
+              <i class="fas fa-sync me-1"></i>Todas
+            </button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <app-data-table
+            [data]="tareas"
+            [columns]="tableColumns"
+            [actions]="tableActions"
+            [loading]="loading"
+            [paginationConfig]="{ pageSize: 20 }"
+            [searchKeys]="['title', 'type', 'status', 'sellerId']"
+            emptyMessage="No hay tareas registradas"
+            (actionTriggered)="onTableAction($event)">
+          </app-data-table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmar Completar -->
+  <div class="modal fade" tabindex="-1" aria-hidden="true" [class.show]="isConfirmCompleteOpen" [ngStyle]="{ display: isConfirmCompleteOpen ? 'block' : 'none', 'z-index': 1060 }" role="dialog">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-check me-2"></i>Completar Tarea</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarConfirmarCompletar()"></button>
+        </div>
+        <div class="modal-body">
+          <p>¿Confirmas completar la tarea #{{ tareaCompletarId }}?</p>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarConfirmarCompletar()">Cancelar</button>
+          <button type="button" class="btn btn-success" (click)="confirmarCompletar()">Completar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="isConfirmCompleteOpen" *ngIf="isConfirmCompleteOpen" style="z-index: 1050;"></div>
+
+  <!-- Notificaciones de éxito/error se muestran con SweetAlert -->
+</div>

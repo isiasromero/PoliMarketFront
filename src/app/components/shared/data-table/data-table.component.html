@@ -1,0 +1,86 @@
+<div class="data-table-wrapper">
+  <!-- Search Bar -->
+  <div class="search-bar">
+    <mat-form-field class="search-field">
+      <mat-label>Buscar</mat-label>
+      <input
+        matInput
+        type="text"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange($event)"
+        placeholder="Buscar en los datos...">
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Cargando datos...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && filteredData.length === 0">
+    <mat-icon>inbox</mat-icon>
+    <p>{{ emptyMessage }}</p>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container" *ngIf="!loading && filteredData.length > 0">
+    <table mat-table [dataSource]="dataSource" class="data-table">
+      <!-- Dynamic Columns -->
+      <ng-container
+        *ngFor="let column of visibleColumns"
+        [matColumnDef]="column.key">
+        <th mat-header-cell *matHeaderCellDef class="header-cell">
+          {{ column.label }}
+        </th>
+        <td mat-cell *matCellDef="let element" class="data-cell">
+          <ng-container [ngSwitch]="column.template">
+            <!-- Badge Template -->
+            <span
+              *ngSwitchCase="'badge'"
+              class="badge"
+              [ngClass]="getBadgeClass(column, element[column.key])">
+              {{ formatValue(element[column.key], column, element) }}
+            </span>
+
+            <!-- Default Template -->
+            <span *ngSwitchDefault>
+              {{ formatValue(element[column.key], column, element) }}
+            </span>
+          </ng-container>
+        </td>
+      </ng-container>
+
+      <!-- Actions Column -->
+      <ng-container matColumnDef="actions" *ngIf="actions.length > 0">
+        <th mat-header-cell *matHeaderCellDef class="actions-header">
+          Acciones
+        </th>
+        <td mat-cell *matCellDef="let element; let i = index" class="actions-cell">
+          <button
+            *ngFor="let action of actions"
+            class="btn btn-sm"
+            [ngClass]="action.color ? action.color : 'btn-icon'"
+            [matTooltip]="action.label"
+            (click)="onAction(action, element, i)">
+            <i [class]="'fas ' + action.icon"></i>
+          </button>
+        </td>
+      </ng-container>
+
+      <!-- Header and Rows -->
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="data-row"></tr>
+    </table>
+
+    <!-- Paginator -->
+    <mat-paginator
+      [length]="filteredData.length"
+      [pageSize]="paginationConfig.pageSize"
+      [pageSizeOptions]="[10, 20, 50, 100]"
+      showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

@@ -1,0 +1,228 @@
+<div class="container-fluid py-4">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          <div class="header-content-ventas">
+            <i class="fas fa-shopping-cart fa-lg"></i>
+            <div>
+              <h2 class="mb-0">Gestión de Ventas</h2>
+              <small>Clientes, registros de ventas y nueva venta</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-body p-3">
+          <div class="tabs-navigation">
+            <button
+              class="tab-button"
+              [class.active]="activeTab === 'clientes'"
+              (click)="activeTab = 'clientes'">
+              <i class="fas fa-users me-2"></i>Clientes
+            </button>
+            <button
+              class="tab-button"
+              [class.active]="activeTab === 'ventas'"
+              (click)="activeTab = 'ventas'">
+              <i class="fas fa-file-invoice-dollar me-2"></i>Mis Ventas
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 1: Clientes -->
+  <div *ngIf="activeTab === 'clientes'" class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+              <i class="fas fa-users me-2"></i>
+              Clientes Registrados
+            </h5>
+            <div class="d-flex gap-2">
+              <button
+                class="btn btn-sm btn-success"
+                (click)="abrirModalNuevoCliente()">
+                <i class="fas fa-plus me-2"></i>Nuevo Cliente
+              </button>
+              <button
+                class="btn btn-sm btn-outline-primary"
+                (click)="cargarClientes()">
+                <i class="fas fa-sync me-2"></i>Refrescar
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <app-data-table
+            [data]="clientes"
+            [columns]="clientesColumns"
+            [actions]="clientesActions"
+            [loading]="loading"
+            [paginationConfig]="{ pageSize: 20 }"
+            [searchKeys]="['name', 'phone', 'address']"
+            [showColumnSelector]="true"
+            emptyMessage="No hay clientes registrados"
+            (actionTriggered)="onClientesAction($event)">
+          </app-data-table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Mis Ventas -->
+  <div *ngIf="activeTab === 'ventas'" class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+              <i class="fas fa-file-invoice-dollar me-2"></i>
+              Ventas del Vendedor
+            </h5>
+            <div class="d-flex gap-2 align-items-center">
+              <input
+                type="number"
+                [(ngModel)]="sellerId"
+                class="form-control form-control-sm"
+                style="max-width: 100px;"
+                placeholder="ID Vendedor"
+                min="1">
+              <button
+                class="btn btn-sm btn-primary"
+                (click)="cargarVentas()"
+                [disabled]="loading">
+                <i class="fas fa-search me-2"></i>Buscar
+              </button>
+              <button
+                class="btn btn-sm btn-success"
+                (click)="abrirModalNuevaVenta()">
+                <i class="fas fa-plus me-2"></i>Nueva Venta
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <app-data-table
+            [data]="ventas"
+            [columns]="ventasColumns"
+            [actions]="ventasActions"
+            [loading]="loading"
+            [paginationConfig]="{ pageSize: 20 }"
+            [searchKeys]="['id', 'date']"
+            emptyMessage="No hay ventas registradas para este vendedor"
+            (actionTriggered)="onVentasAction($event)">
+          </app-data-table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL CLIENTES -->
+<div class="modal fade" id="modalCliente" tabindex="-1" [class.show]="modalCliente.isOpen" [style.display]="modalCliente.isOpen ? 'block' : 'none'">
+  <div class="modal-dialog modal-md">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ modalCliente.isEditing ? 'Editar Cliente' : 'Nuevo Cliente' }}</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="cerrarModalCliente()"></button>
+      </div>
+      <form (ngSubmit)="guardarCliente()" #clienteForm="ngForm">
+        <div class="modal-body">
+          <!-- Campo Nombre -->
+          <div class="form-group mb-3">
+            <label for="nombre" class="form-label">Nombre <span>*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              [class.is-invalid]="clienteFormSubmitted && !nombre.value"
+              id="nombre"
+              #nombre="ngModel"
+              name="nombre"
+              [(ngModel)]="modalCliente.name"
+              placeholder="Ingrese el nombre del cliente"
+              required>
+            <div class="invalid-feedback" *ngIf="clienteFormSubmitted && !nombre.value">
+              El nombre es requerido
+            </div>
+          </div>
+
+          <!-- Campo Identificación -->
+          <div class="form-group mb-3">
+            <label for="identificacion" class="form-label">Identificación (Cédula/NIT) <span>*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              [class.is-invalid]="clienteFormSubmitted && !identificacion.value"
+              id="identificacion"
+              #identificacion="ngModel"
+              name="identificacion"
+              [(ngModel)]="modalCliente.identification"
+              placeholder="Ingrese la cédula o NIT"
+              required>
+            <div class="invalid-feedback" *ngIf="clienteFormSubmitted && !identificacion.value">
+              La identificación es requerida
+            </div>
+          </div>
+
+          <!-- Campo Teléfono -->
+          <div class="form-group mb-3">
+            <label for="telefono" class="form-label">Teléfono <span>*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              [class.is-invalid]="clienteFormSubmitted && !telefono.value"
+              id="telefono"
+              #telefono="ngModel"
+              name="telefono"
+              [(ngModel)]="modalCliente.phone"
+              placeholder="Ingrese el teléfono"
+              required>
+            <div class="invalid-feedback" *ngIf="clienteFormSubmitted && !telefono.value">
+              El teléfono es requerido
+            </div>
+          </div>
+
+          <!-- Campo Dirección -->
+          <div class="form-group mb-3">
+            <label for="direccion" class="form-label">Dirección <span>*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              [class.is-invalid]="clienteFormSubmitted && !direccion.value"
+              id="direccion"
+              #direccion="ngModel"
+              name="direccion"
+              [(ngModel)]="modalCliente.address"
+              placeholder="Ingrese la dirección"
+              required>
+            <div class="invalid-feedback" *ngIf="clienteFormSubmitted && !direccion.value">
+              La dirección es requerida
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalCliente()">Cancelar</button>
+          <button type="submit" class="btn btn-success" [disabled]="clienteForm.invalid && clienteForm.submitted">
+            {{ modalCliente.isEditing ? 'Actualizar' : 'Crear' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop -->
+<div class="modal-backdrop fade" [class.show]="modalCliente.isOpen" [style.display]="modalCliente.isOpen ? 'block' : 'none'"></div>
