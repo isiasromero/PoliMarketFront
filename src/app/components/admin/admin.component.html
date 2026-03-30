@@ -14,30 +14,11 @@
         </div>
         <div class="card-body">
           <div class="row g-3 align-items-center">
-            <div class="col-md-4">
-              <label class="form-label fw-600 mb-2">Filtrar por Vendedor ID</label>
-              <div class="input-group">
-                <input
-                  type="number"
-                  [(ngModel)]="sellerId"
-                  (change)="filtrarAutorizaciones()"
-                  class="form-control"
-                  placeholder="Ej: 1"
-                  min="1">
-                <button
-                  class="btn btn-outline-secondary"
-                  type="button"
-                  (click)="limpiarFiltros()"
-                  title="Mostrar todas las autorizaciones">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-            <div class="col-md-8 d-flex gap-2">
+            <div class="col-md-12 d-flex gap-2">
               <button
                 class="btn btn-sm btn-success"
                 (click)="abrirFormularioNuevaAutorizacion()">
-                <i class="fas fa-plus me-1"></i>Nueva Autorización
+                <i class="fas fa-plus me-1"></i>Crear Nueva Autorización
               </button>
               <button
                 class="btn btn-sm btn-outline-primary"
@@ -52,29 +33,151 @@
     </div>
   </div>
 
-  <!-- DataTable Component -->
+  <!-- DataTable de Vendedores Autorizados Unificada -->
   <div class="row">
     <div class="col-12">
       <div class="card">
         <div class="card-header bg-light">
           <h5 class="card-title mb-0">
-            <i class="fas fa-lock me-2"></i>
-            Autorizaciones del Vendedor #{{ sellerId }}
+            <i class="fas fa-users-check me-2"></i>
+            Vendedores Autorizados ({{ vendedoresAutorizados.length }})
           </h5>
         </div>
         <div class="card-body p-0">
           <app-data-table
-            [data]="autorizaciones"
+            [data]="vendedoresAutorizados"
             [columns]="tableColumns"
             [actions]="tableActions"
             [loading]="loading"
             [paginationConfig]="{ pageSize: 20 }"
-            [searchKeys]="['sellerId', 'system', 'status']"
-            emptyMessage="No hay autorizaciones registradas para este vendedor"
+            [searchKeys]="['name', 'systems']"
+            emptyMessage="No hay vendedores autorizados"
             (actionTriggered)="onTableAction($event)">
           </app-data-table>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Modal Crear Nueva Autorización -->
+  <div class="modal fade" [class.show]="mostrarModalAutorizacion" [style.display]="mostrarModalAutorizacion ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Crear Nueva Autorización</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalAutorizacion()"></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="guardarAutorizacion()">
+            <!-- Seleccionar Vendedor -->
+            <div class="mb-3">
+              <label class="form-label fw-500">Seleccionar Vendedor <span class="text-danger">*</span></label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formAutorizacion.sellerId"
+                name="sellerId"
+                required>
+                <option value="">-- Elige un vendedor --</option>
+                <option *ngFor="let vendedor of vendedores" [value]="vendedor.id">
+                  {{ vendedor.name || vendedor.firstName }} #{{ vendedor.id }}
+                </option>
+              </select>
+              <small class="text-muted d-block mt-2" *ngIf="vendedores.length === 0">
+                <i class="fas fa-info-circle me-1"></i>Cargando vendedores...
+              </small>
+            </div>
+
+            <!-- Seleccionar Sistema -->
+            <div class="mb-3">
+              <label class="form-label fw-500">Seleccionar Sistema <span class="text-danger">*</span></label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formAutorizacion.system"
+                name="system"
+                required>
+                <option value="">-- Elige un sistema --</option>
+                <option *ngFor="let sistema of sistemasDisponibles" [value]="sistema.value">
+                  {{ sistema.label }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Descripción (Opcional) -->
+            <div class="mb-3">
+              <label class="form-label fw-500">Descripción (Opcional)</label>
+              <textarea
+                class="form-control form-control-lg"
+                [(ngModel)]="formAutorizacion.descripcion"
+                name="descripcion"
+                placeholder="Notas o detalles sobre esta autorización..."
+                rows="3"></textarea>
+              <small class="text-muted d-block mt-2">Campo opcional para referencia</small>
+            </div>
+
+            <!-- Resumen de la autorización -->
+            <div class="alert alert-info" *ngIf="formAutorizacion.sellerId && formAutorizacion.system">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>Resumen:</strong> Se otorgará acceso a
+              <strong>Vendedor #{{ formAutorizacion.sellerId }}</strong>
+              para el módulo de
+              <strong>{{ getSystemLabel(formAutorizacion.system) }}</strong>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalAutorizacion()">Cancelar</button>
+          <button type="button" class="btn btn-success" (click)="guardarAutorizacion()">
+            <i class="fas fa-save me-2"></i>Crear Autorización
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalAutorizacion" *ngIf="mostrarModalAutorizacion" style="z-index: 1040;"></div>
+
+  <!-- Modal Revocar Autorizaciones -->
+  <div class="modal fade" [class.show]="mostrarModalRevocarAuth" [style.display]="mostrarModalRevocarAuth ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-ban me-2"></i>Revocar Autorizaciones - {{ vendedorSeleccionado?.name }}</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalRevocar()"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted mb-3">Selecciona las autorizaciones a revocar:</p>
+
+          <div style="max-height: 300px; overflow-y: auto;">
+            <div class="mb-3" *ngFor="let auth of autorizacionesDelVendedor">
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [id]="'auth_' + auth.id"
+                  [checked]="autorizacionesSeleccionadas.has(auth.id)"
+                  (change)="toggleAutorizacion(auth.id)">
+                <label class="form-check-label" [for]="'auth_' + auth.id">
+                  <span class="fw-500">{{ getSystemLabel(auth.targetSystem) }}</span>
+                  <br>
+                  <small class="text-muted">Estado: {{ getStatusText(auth.status) }}</small>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Advertencia si se revocan todas -->
+          <div class="alert alert-warning mt-3" *ngIf="autorizacionesSeleccionadas.size === autorizacionesDelVendedor.length">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Advertencia:</strong> Si revocas todas las autorizaciones, este vendedor será removido de la lista
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalRevocar()">Cancelar</button>
+          <button type="button" class="btn btn-danger" (click)="revocarSeleccionadas()">
+            <i class="fas fa-trash me-2"></i>Revocar Seleccionadas
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalRevocarAuth" *ngIf="mostrarModalRevocarAuth" style="z-index: 1040;"></div>
 </div>

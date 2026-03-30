@@ -17,9 +17,17 @@ import Swal from 'sweetalert2';
   styleUrl: './bodega.component.css'
 })
 export class BodegaComponent implements OnInit {
+  // Exposer Math para usarlo en el template
+  Math = Math;
+
   // ========== DATOS ==========
   productos: any[] = [];
   stock: any[] = [];
+  bodegas: any[] = [
+    { id: 1, nombre: 'Bodega Principal' },
+    { id: 2, nombre: 'Bodega Secundaria' },
+    { id: 3, nombre: 'Almacén Local' }
+  ];
   loading = false;
   activeTab: string = 'productos';
   productoEditando: any = null;
@@ -27,6 +35,10 @@ export class BodegaComponent implements OnInit {
   // ========== MODALES ==========
   mostrarModalCrear = false;
   mostrarModalEditar = false;
+  mostrarModalEntrada = false;
+  mostrarModalSalida = false;
+  mostrarModalDetallesProducto = false;
+  productoSeleccionado: any = null;
   formProducto: any = {
     nombre: '',
     precio: 0,
@@ -34,9 +46,21 @@ export class BodegaComponent implements OnInit {
     cantidad: 0,
     bodega: ''
   };
+  formEntrada: any = {
+    productId: '',
+    cantidad: 0,
+    warehouseId: 1
+  };
+  formSalida: any = {
+    productId: '',
+    cantidad: 0,
+    warehouseId: 1
+  };
 
   // ========== CONFIGURACIÓN DataTable ==========
-  tableColumns: TableColumn[] = [
+  // Columnas para AMBAS tablas (productos y stock)
+  // Las columnas de bodega, cantidad y stock mínimo se enriquecen desde stock
+  productosColumns: TableColumn[] = [
     {
       key: 'id',
       label: 'ID',
@@ -83,6 +107,11 @@ export class BodegaComponent implements OnInit {
     }
   ];
 
+  stockColumns: TableColumn[] = this.productosColumns;
+
+  // Mantener tableColumns para compatibilidad
+  tableColumns: TableColumn[] = this.productosColumns;
+
   tableActions: TableAction[] = [
     {
       type: 'view',
@@ -113,19 +142,34 @@ export class BodegaComponent implements OnInit {
   constructor(private api: PolimarketService) {}
 
   ngOnInit() {
-    this.cargarProductos();
-    this.cargarStock();
-  }
-
-  /**
-   * Carga la lista de todos los productos
-   */
-  cargarProductos() {
     this.loading = true;
+    // Cargar productos primero
     this.api.getProductos().subscribe({
-      next: (data) => {
-        this.productos = data;
-        this.loading = false;
+      next: (productosData) => {
+        // Luego cargar stock para enriquecer productos
+        this.api.getStock().subscribe({
+          next: (stockData) => {
+            // Enriquecer cada producto con su información de stock
+            this.productos = productosData.map((producto: any) => {
+              // Buscar el primer registro de stock para este producto
+              const stockItem = stockData.find((s: any) => s.productId === producto.id);
+              const bodega = this.bodegas.find((b: any) => b.id === stockItem?.warehouseId);
+
+              return {
+                ...producto,
+                price: producto.unitPrice, // Mapear unitPrice a price para que sea consistente
+                warehouse: bodega ? bodega.nombre : 'N/A',
+                quantity: stockItem ? stockItem.availableQuantity : 0,
+                minimumStock: stockItem ? stockItem.minimumQuantity : 0
+              };
+            });
+            this.loading = false;
+          },
+          error: (error) => {
+            console.error('Error cargando stock:', error);
+            this.loading = false;
+          }
+        });
       },
       error: (error) => {
         console.error('Error cargando productos:', error);
@@ -135,13 +179,72 @@ export class BodegaComponent implements OnInit {
   }
 
   /**
-   * Carga el stock por producto y almacén
+   * Carga la lista de todos los productos enriquecida con información de stock
+   */
+  cargarProductos() {
+    this.loading = true;
+    this.api.getProductos().subscribe({
+      next: (productosData) => {
+        // Luego cargar stock para enriquecer productos
+        this.api.getStock().subscribe({
+          next: (stockData) => {
+            // Enriquecer cada producto con su información de stock
+            this.productos = productosData.map((producto: any) => {
+              // Buscar el primer registro de stock para este producto
+              const stockItem = stockData.find((s: any) => s.productId === producto.id);
+              const bodega = this.bodegas.find((b: any) => b.id === stockItem?.warehouseId);
+
+              return {
+                ...producto,
+                price: producto.unitPrice, // Mapear unitPrice a price para que sea consistente
+                warehouse: bodega ? bodega.nombre : 'N/A',
+                quantity: stockItem ? stockItem.availableQuantity : 0,
+                minimumStock: stockItem ? stockItem.minimumQuantity : 0
+              };
+            });
+            this.loading = false;
+          },
+          error: (error) => {
+            console.error('Error cargando stock:', error);
+            this.loading = false;
+          }
+        });
+      },
+      error: (error) => {
+        console.error('Error cargando productos:', error);
+        this.loading = false;
+      }
+    });
+  }
+
+  /**
+   * Carga el stock por producto y almacén, enriquecido con datos de producto y bodega
    */
   cargarStock() {
-    this.loading = true;
     this.api.getStock().subscribe({
       next: (data) => {
-        this.stock = data;
+        // Enriquecer stock con información de productos y bodegas
+        this.stock = data.map((stockItem: any) => {
+          // Buscar el producto correspondiente en el array de productos
+          const producto = this.productos.find((p: any) => p.id === stockItem.productId);
+          const bodega = this.bodegas.find((b: any) => b.id === stockItem.warehouseId);
+
+          // Log para debugging
+          if (!producto) {
+            console.warn(`Producto no encontrado para ID ${stockItem.productId}`);
+          }
+
+          return {
+            ...stockItem,
+            id: stockItem.id,
+            name: producto ? producto.name : `Producto #${stockItem.productId}`,
+            category: producto ? producto.category : 'Sin categoría',
+            price: producto ? producto.unitPrice : 0,
+            warehouse: bodega ? bodega.nombre : `Bodega #${stockItem.warehouseId}`,
+            quantity: stockItem.availableQuantity,
+            minimumStock: stockItem.minimumQuantity
+          };
+        });
         this.loading = false;
       },
       error: (error) => {
@@ -149,6 +252,14 @@ export class BodegaComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  /**
+   * Obtiene el nombre de una bodega por su ID
+   */
+  getNombreBodega(warehouseId: number): string {
+    const bodega = this.bodegas.find((b: any) => b.id === warehouseId);
+    return bodega?.nombre || `Bodega #${warehouseId}`;
   }
 
 
@@ -170,45 +281,19 @@ export class BodegaComponent implements OnInit {
   }
 
   /**
-   * Muestra los detalles de un producto
+   * Abre modal para mostrar los detalles de un producto
    */
   private verDetalles(producto: any) {
-    const deficit = Math.max(0, producto.minimumStock - producto.quantity);
-    Swal.fire({
-      title: `Detalles: ${producto.name}`,
-      html: `
-        <div class="text-start">
-          <div class="row g-3 mt-2">
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">ID</strong>
-              <span>#${producto.id}</span>
-            </div>
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">Bodega</strong>
-              <span>${producto.warehouse || 'N/A'}</span>
-            </div>
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">Cantidad Actual</strong>
-              <span>${producto.quantity} unidades</span>
-            </div>
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">Stock Mínimo</strong>
-              <span>${producto.minimumStock} unidades</span>
-            </div>
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">Precio Unitario</strong>
-              <span>$${producto.price || producto.unitPrice || 0}</span>
-            </div>
-            <div class="col-6">
-              <strong class="d-block text-secondary" style="font-size: 0.85rem;">Déficit</strong>
-              <span>${deficit} unidades</span>
-            </div>
-          </div>
-        </div>
-      `,
-      icon: 'info',
-      confirmButtonText: 'Cerrar'
-    });
+    this.productoSeleccionado = { ...producto };
+    this.mostrarModalDetallesProducto = true;
+  }
+
+  /**
+   * Cierra modal de detalles de producto
+   */
+  cerrarModalDetallesProducto() {
+    this.mostrarModalDetallesProducto = false;
+    this.productoSeleccionado = null;
   }
 
   /**
@@ -370,20 +455,20 @@ export class BodegaComponent implements OnInit {
 
   /**
    * Guarda los cambios del producto editado
+   * Solo envía los campos permitidos por el backend (name, unitPrice, category, description, primarySupplierId)
    */
   private guardarProductoEditado(id: number, nombre: string, precio: number, stockMinimo: number, cantidad: number, bodega: string) {
     const productoActualizado = {
       name: nombre,
-      unitPrice: precio,
-      minimumStock: stockMinimo,
-      quantity: cantidad,
-      warehouse: bodega
+      unitPrice: precio
+      // Nota: minimumStock, quantity, warehouse se manejan via stock movements, no via product update
     };
 
     this.api.actualizarProducto(id, productoActualizado).subscribe({
       next: (result: any) => {
         Swal.fire('Éxito', 'Producto actualizado correctamente', 'success');
         this.cargarProductos();
+        this.cargarStock();
       },
       error: (error: any) => {
         Swal.fire('Error', error.error?.message || 'Error al actualizar producto', 'error');
@@ -422,6 +507,108 @@ export class BodegaComponent implements OnInit {
       },
       error: (error: any) => {
         Swal.fire('Error', error.error?.message || 'Error al eliminar producto', 'error');
+      }
+    });
+  }
+
+  /**
+   * Abre modal para registrar entrada de productos
+   */
+  abrirModalEntrada() {
+    this.formEntrada = {
+      productId: '',
+      cantidad: 0,
+      warehouseId: 1
+    };
+    this.mostrarModalEntrada = true;
+  }
+
+  /**
+   * Cierra modal de entrada
+   */
+  cerrarModalEntrada() {
+    this.mostrarModalEntrada = false;
+  }
+
+  /**
+   * Registra entrada de productos al inventario
+   */
+  guardarEntrada() {
+    if (!this.formEntrada.productId) {
+      Swal.fire('Error', 'Debes seleccionar un producto', 'error');
+      return;
+    }
+    if (this.formEntrada.cantidad <= 0) {
+      Swal.fire('Error', 'La cantidad debe ser mayor a 0', 'error');
+      return;
+    }
+
+    const entrada = {
+      productId: parseInt(this.formEntrada.productId),
+      quantity: this.formEntrada.cantidad,
+      warehouseId: this.formEntrada.warehouseId
+    };
+
+    this.api.registrarEntrada(entrada).subscribe({
+      next: (result: any) => {
+        Swal.fire('Éxito', 'Entrada registrada correctamente', 'success');
+        this.cerrarModalEntrada();
+        this.cargarProductos();
+        this.cargarStock();
+      },
+      error: (error: any) => {
+        Swal.fire('Error', error.error?.message || 'Error al registrar entrada', 'error');
+      }
+    });
+  }
+
+  /**
+   * Abre modal para registrar salida de productos
+   */
+  abrirModalSalida() {
+    this.formSalida = {
+      productId: '',
+      cantidad: 0,
+      warehouseId: 1
+    };
+    this.mostrarModalSalida = true;
+  }
+
+  /**
+   * Cierra modal de salida
+   */
+  cerrarModalSalida() {
+    this.mostrarModalSalida = false;
+  }
+
+  /**
+   * Registra salida de productos del inventario
+   */
+  guardarSalida() {
+    if (!this.formSalida.productId) {
+      Swal.fire('Error', 'Debes seleccionar un producto', 'error');
+      return;
+    }
+    if (this.formSalida.cantidad <= 0) {
+      Swal.fire('Error', 'La cantidad debe ser mayor a 0', 'error');
+      return;
+    }
+
+    const salida = {
+      productId: parseInt(this.formSalida.productId),
+      quantity: this.formSalida.cantidad,
+      warehouseId: this.formSalida.warehouseId
+    };
+
+    this.api.registrarSalida(salida).subscribe({
+      next: (result: any) => {
+        Swal.fire('Éxito', 'Salida registrada correctamente', 'success');
+        this.cerrarModalSalida();
+        this.cargarProductos();
+        this.cargarStock();
+      },
+      error: (error: any) => {
+        Swal.fire('Error', error.error?.message || 'Error al registrar salida', 'error');
       }
     });
   }

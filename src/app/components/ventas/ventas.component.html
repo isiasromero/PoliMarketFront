@@ -46,7 +46,7 @@
       <div class="card">
         <div class="card-header bg-light">
           <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">
+            <h5 class="card-title mb-0" style="color: #000;">
               <i class="fas fa-users me-2"></i>
               Clientes Registrados
             </h5>
@@ -87,24 +87,11 @@
       <div class="card">
         <div class="card-header bg-light">
           <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">
+            <h5 class="card-title mb-0" style="color: #000;">
               <i class="fas fa-file-invoice-dollar me-2"></i>
               Ventas del Vendedor
             </h5>
             <div class="d-flex gap-2 align-items-center">
-              <input
-                type="number"
-                [(ngModel)]="sellerId"
-                class="form-control form-control-sm"
-                style="max-width: 100px;"
-                placeholder="ID Vendedor"
-                min="1">
-              <button
-                class="btn btn-sm btn-primary"
-                (click)="cargarVentas()"
-                [disabled]="loading">
-                <i class="fas fa-search me-2"></i>Buscar
-              </button>
               <button
                 class="btn btn-sm btn-success"
                 (click)="abrirModalNuevaVenta()">
@@ -224,5 +211,219 @@
   </div>
 </div>
 
-<!-- Backdrop -->
+<!-- Backdrop Clientes -->
 <div class="modal-backdrop fade" [class.show]="modalCliente.isOpen" [style.display]="modalCliente.isOpen ? 'block' : 'none'"></div>
+
+<!-- MODAL BÚSQUEDA VENDEDOR -->
+<div class="modal fade" [class.show]="mostrarModalBuscador" [style.display]="mostrarModalBuscador ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content bg-dark text-white">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title"><i class="fas fa-search me-2"></i>Buscar Ventas</h5>
+        <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalBuscador()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-500">ID del Vendedor</label>
+          <input
+            type="number"
+            [(ngModel)]="sellerIdBuscador"
+            class="form-control form-control-lg"
+            placeholder="Ingresa el ID del vendedor"
+            min="1"
+            (keyup.enter)="buscarDesdeModal()">
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalBuscador()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="buscarDesdeModal()" [disabled]="loading">
+          <i class="fas fa-search me-2"></i>Buscar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop Búsqueda -->
+<div class="modal-backdrop fade" [class.show]="mostrarModalBuscador" [style.display]="mostrarModalBuscador ? 'block' : 'none'"></div>
+
+<!-- MODAL NUEVA VENTA -->
+<div class="modal fade" [class.show]="mostrarModalVenta" [style.display]="mostrarModalVenta ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-content bg-dark text-white">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Registrar Nueva Venta</h5>
+        <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalVenta()"></button>
+      </div>
+      <div class="modal-body">
+        <form>
+          <!-- Cliente -->
+          <div class="mb-3">
+            <label class="form-label fw-500">Cliente <span class="text-danger">*</span></label>
+            <select
+              [(ngModel)]="modalVenta.clienteId"
+              name="clienteId"
+              class="form-control form-control-lg">
+              <option value="">Selecciona un cliente</option>
+              <option *ngFor="let cliente of clientes" [value]="cliente.id">
+                {{ cliente.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Vendedor -->
+          <div class="mb-3">
+            <label class="form-label fw-500">Vendedor <span class="text-danger">*</span></label>
+            <select
+              [(ngModel)]="modalVenta.vendedorId"
+              name="vendedorId"
+              class="form-control form-control-lg">
+              <option value="">Selecciona un vendedor</option>
+              <option *ngFor="let vendedor of vendedores" [value]="vendedor.id">
+                {{ vendedor.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Producto -->
+          <div class="mb-3">
+            <label class="form-label fw-500">Producto <span class="text-danger">*</span></label>
+            <select
+              [(ngModel)]="modalVenta.productoId"
+              (change)="onProductoSeleccionado()"
+              name="productoId"
+              class="form-control form-control-lg">
+              <option value="">Selecciona un producto</option>
+              <option *ngFor="let producto of productos" [value]="producto.id">
+                {{ producto.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Precio -->
+          <div class="mb-3">
+            <label class="form-label fw-500">Precio Unitario <span class="text-danger">*</span></label>
+            <input
+              type="number"
+              [(ngModel)]="modalVenta.precio"
+              name="precio"
+              class="form-control form-control-lg"
+              placeholder="Ingresa el precio"
+              step="0.01"
+              min="0">
+            <small class="text-muted d-block mt-2">Se precarga automáticamente del producto (editable)</small>
+          </div>
+
+          <!-- Cantidad -->
+          <div class="mb-3">
+            <label class="form-label fw-500">Cantidad <span class="text-danger">*</span></label>
+            <input
+              type="number"
+              [(ngModel)]="modalVenta.cantidad"
+              name="cantidad"
+              class="form-control form-control-lg"
+              placeholder="Ingresa la cantidad"
+              min="1">
+          </div>
+
+          <!-- Resumen -->
+          <div class="alert alert-info" *ngIf="modalVenta.cantidad > 0 && modalVenta.precio > 0">
+            <i class="fas fa-calculator me-2"></i>
+            <strong>Total:</strong> ${{ (modalVenta.cantidad * modalVenta.precio).toFixed(2) }}
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalVenta()">Cancelar</button>
+        <button type="button" class="btn btn-success" (click)="guardarNuevaVenta()" [disabled]="loading">
+          <i class="fas fa-save me-2"></i>Registrar Venta
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop Venta -->
+<div class="modal-backdrop fade" [class.show]="mostrarModalVenta" [style.display]="mostrarModalVenta ? 'block' : 'none'"></div>
+
+<!-- MODAL DETALLES VENTA -->
+<div class="modal fade" [class.show]="mostrarModalDetalles" [style.display]="mostrarModalDetalles ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark text-white">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title"><i class="fas fa-file-invoice-dollar me-2"></i>Detalles de Venta #{{ ventaSeleccionada?.id }}</h5>
+        <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalDetalles()"></button>
+      </div>
+      <div class="modal-body" *ngIf="ventaSeleccionada">
+        <!-- Información General -->
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label fw-500">Fecha</label>
+              <p class="form-control-plaintext text-white">{{ ventaSeleccionada.date | date: 'short' }}</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label fw-500">Estado</label>
+              <p class="form-control-plaintext text-white">{{ getStatusText(ventaSeleccionada.status) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información de Participantes -->
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label fw-500">Vendedor</label>
+              <p class="form-control-plaintext text-white">{{ getVendedorNombre(ventaSeleccionada.sellerId) }}</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label fw-500">Cliente</label>
+              <p class="form-control-plaintext text-white">{{ getClienteNombre(ventaSeleccionada.clientId) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ítems de la Venta -->
+        <div class="mb-4">
+          <label class="form-label fw-500 mb-3">Ítems de la Venta</label>
+          <div class="table-responsive">
+            <table class="table table-sm table-dark table-striped" style="color: #000;">
+              <thead class="table-secondary">
+                <tr>
+                  <th style="width: 50px; color: #000;">Producto ID</th>
+                  <th style="width: 100px; color: #000;">Cantidad</th>
+                  <th style="width: 120px; color: #000;">Precio Unit.</th>
+                  <th style="width: 120px; color: #000;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let detail of ventaSeleccionada.details" style="color: #000;">
+                  <td>#{{ detail.productId }}</td>
+                  <td>{{ detail.quantity }}</td>
+                  <td>${{ detail.unitPrice | number: '1.2-2' }}</td>
+                  <td><strong>${{ (detail.quantity * detail.unitPrice) | number: '1.2-2' }}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Monto Total -->
+        <div class="alert alert-info">
+          <i class="fas fa-calculator me-2"></i>
+          <strong>Monto Total:</strong> ${{ (ventaSeleccionada.monto || 0) | number: '1.2-2' }}
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalDetalles()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop Detalles Venta -->
+<div class="modal-backdrop fade" [class.show]="mostrarModalDetalles" [style.display]="mostrarModalDetalles ? 'block' : 'none'"></div>

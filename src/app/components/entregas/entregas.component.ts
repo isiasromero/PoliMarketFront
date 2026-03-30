@@ -19,7 +19,15 @@ import Swal from 'sweetalert2';
 export class EntregasComponent implements OnInit {
   // ========== DATOS ==========
   entregas: any[] = [];
+  ventas: any[] = [];
   loading = false;
+
+  // ========== MODALES ==========
+  mostrarModalCrearEntrega = false;
+  formEntrega: any = {
+    saleId: '',
+    destinationAddress: ''
+  };
 
   // ========== CONFIGURACIÓN DataTable ==========
   tableColumns: TableColumn[] = [
@@ -87,6 +95,30 @@ export class EntregasComponent implements OnInit {
 
   ngOnInit() {
     this.cargarEntregas();
+    this.cargarVentas();
+  }
+
+  /**
+   * Carga la lista de ventas disponibles
+   */
+  cargarVentas() {
+    this.api.getVentasPorVendedor(1).subscribe({
+      next: (data) => {
+        this.ventas = data;
+      },
+      error: (error) => {
+        console.error('Error cargando ventas:', error);
+        // Si falla, intentamos obtener clientes como alternativa
+        this.api.getClientes().subscribe({
+          next: (clientes) => {
+            this.ventas = clientes;
+          },
+          error: (err) => {
+            console.error('Error cargando clientes:', err);
+          }
+        });
+      }
+    });
   }
 
   /**
@@ -217,6 +249,68 @@ export class EntregasComponent implements OnInit {
           icon: 'error',
           confirmButtonText: 'Aceptar'
         });
+      }
+    });
+  }
+
+  /**
+   * Abre modal para crear una nueva entrega
+   */
+  abrirModalCrearEntrega() {
+    if (this.ventas.length === 0) {
+      Swal.fire({
+        title: 'Advertencia',
+        text: 'No hay ventas disponibles. Por favor, crea una venta primero.',
+        icon: 'warning',
+        confirmButtonText: 'Aceptar'
+      });
+      return;
+    }
+    this.formEntrega = {
+      saleId: '',
+      destinationAddress: ''
+    };
+    this.mostrarModalCrearEntrega = true;
+  }
+
+  /**
+   * Cierra modal de crear entrega
+   */
+  cerrarModalCrearEntrega() {
+    this.mostrarModalCrearEntrega = false;
+    this.formEntrega = {
+      saleId: '',
+      destinationAddress: ''
+    };
+  }
+
+  /**
+   * Valida y guarda una nueva entrega
+   */
+  guardarEntrega() {
+    if (!this.formEntrega.saleId) {
+      Swal.fire('Error', 'Debes seleccionar una venta', 'error');
+      return;
+    }
+    if (!this.formEntrega.destinationAddress?.trim()) {
+      Swal.fire('Error', 'La dirección de entrega es obligatoria', 'error');
+      return;
+    }
+
+    const entrega = {
+      saleId: parseInt(this.formEntrega.saleId),
+      destinationAddress: this.formEntrega.destinationAddress.trim(),
+      items: [] // items vacío por simplicidad, se pueden agregar desde la venta automáticamente
+    };
+
+    this.api.crearEntrega(entrega).subscribe({
+      next: () => {
+        Swal.fire('Éxito', 'Entrega creada correctamente', 'success');
+        this.cerrarModalCrearEntrega();
+        this.cargarEntregas();
+      },
+      error: (error: any) => {
+        Swal.fire('Error', error.error?.message || 'Error al crear entrega', 'error');
       }
     });
   }

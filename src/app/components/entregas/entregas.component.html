@@ -24,7 +24,9 @@
                 <i class="fas fa-spinner fa-spin me-1"></i>Cargando...
               </span>
             </button>
-            <button class="btn btn-sm btn-success">
+            <button
+              class="btn btn-sm btn-success"
+              (click)="abrirModalCrearEntrega()">
               <i class="fas fa-plus me-1"></i>Nueva Entrega
             </button>
           </div>
@@ -51,11 +53,64 @@
             [loading]="loading"
             [paginationConfig]="{ pageSize: 20 }"
             [searchKeys]="['address', 'clientId', 'id', 'status']"
-            emptyMessage="No hay entregas pendientes en este momento ✓"
+            emptyMessage="No hay entregas pendientes en este momento"
             (actionTriggered)="onTableAction($event)">
           </app-data-table>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Modal Crear Entrega -->
+  <div class="modal fade" [class.show]="mostrarModalCrearEntrega" [style.display]="mostrarModalCrearEntrega ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Crear Nueva Entrega</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalCrearEntrega()"></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="guardarEntrega()">
+            <div class="mb-3">
+              <label class="form-label fw-500">Seleccionar Venta <span class="text-danger">*</span></label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formEntrega.saleId"
+                name="saleId"
+                required>
+                <option value="">-- Elige una venta --</option>
+                <option *ngFor="let venta of ventas" [value]="venta.id">
+                  {{ venta.clientName || venta.name || 'Venta' }} (ID: #{{ venta.id }})
+                </option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Dirección de Entrega <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control form-control-lg"
+                [(ngModel)]="formEntrega.destinationAddress"
+                name="destinationAddress"
+                placeholder="Ej: Calle 123 #45-67, Apartamento 10"
+                required>
+            </div>
+            <div class="mb-3">
+              <small class="text-muted d-block">
+                <i class="fas fa-info-circle me-1"></i>
+                Los items serán asociados automáticamente desde la venta seleccionada.
+              </small>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalCrearEntrega()">Cancelar</button>
+          <button type="button" class="btn btn-success" (click)="guardarEntrega()">
+            <i class="fas fa-save me-2"></i>Crear Entrega
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalCrearEntrega" *ngIf="mostrarModalCrearEntrega" style="z-index: 1040;"></div>
+
 </div>

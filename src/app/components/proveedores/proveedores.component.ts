@@ -27,6 +27,7 @@ export class ProveedoresComponent implements OnInit {
   showModalProveedor = false;
   isEditMode = false;
   showModalOrden = false;
+  isEditOrderMode = false;
   showModalDetalles = false;
   detallesOrden: any = null;
   modalProveedor = {
@@ -289,11 +290,36 @@ export class ProveedoresComponent implements OnInit {
   }
 
   /**
-   * Abre modal para ver los detalles de una orden de compra
+   * Abre modal para editar los detalles de una orden de compra
    */
   verDetallesOrden(orden: any) {
-    this.detallesOrden = orden;
-    this.showModalDetalles = true;
+    this.isEditOrderMode = true;
+    this.modalOrden = {
+      id: orden.id,
+      supplierId: orden.supplierId,
+      details: orden.details ? [...orden.details] : [{ productId: null, quantity: 1, unitPrice: 0 }]
+    };
+
+    // Cargar productos desde la API
+    this.loading = true;
+    this.api.getProductos().subscribe({
+      next: (data) => {
+        this.productos = data || [];
+        this.loading = false;
+        this.showModalOrden = true;
+      },
+      error: (error) => {
+        console.error('Error cargando productos:', error);
+        this.productos = [];
+        this.loading = false;
+        Swal.fire({
+          title: 'Error',
+          text: 'No se pudieron cargar los productos',
+          icon: 'error',
+          confirmButtonText: 'Aceptar'
+        });
+      }
+    });
   }
 
   /**
@@ -471,6 +497,13 @@ export class ProveedoresComponent implements OnInit {
    */
   cerrarModalOrden() {
     this.showModalOrden = false;
+    this.isEditOrderMode = false;
+    this.modalOrden = {
+      supplierId: null,
+      details: [
+        { productId: null, quantity: 1, unitPrice: 0 }
+      ]
+    };
   }
 
   /**
@@ -494,7 +527,7 @@ export class ProveedoresComponent implements OnInit {
   }
 
   /**
-   * Guarda la nueva orden de compra
+   * Guarda la orden de compra (crear o editar)
    */
   guardarOrden() {
     if (!this.modalOrden.supplierId || this.modalOrden.supplierId <= 0) {
@@ -532,27 +565,61 @@ export class ProveedoresComponent implements OnInit {
       return;
     }
 
-    this.api.crearOrdenCompra(this.modalOrden).subscribe({
-      next: () => {
-        Swal.fire({
-          title: 'Éxito',
-          text: 'Orden de compra creada correctamente',
-          icon: 'success',
-          confirmButtonText: 'Aceptar'
-        });
-        this.showModalOrden = false;
-        this.cargarOrdenesCompra();
-      },
-      error: (error) => {
-        console.error('Error:', error);
-        Swal.fire({
-          title: 'Error',
-          text: error.response?.data?.message || error.message || 'No se pudo crear la orden',
-          icon: 'error',
-          confirmButtonText: 'Aceptar'
-        });
-      }
-    });
+    // Preparar datos para crear/actualizar
+    const datosOrden = {
+      supplierId: this.modalOrden.supplierId,
+      details: this.modalOrden.details
+    };
+
+    if (this.isEditOrderMode && this.modalOrden.id) {
+      // Editar orden existente
+      this.api.actualizarOrdenCompra(this.modalOrden.id, datosOrden).subscribe({
+        next: () => {
+          Swal.fire({
+            title: 'Éxito',
+            text: 'Orden de compra actualizada correctamente',
+            icon: 'success',
+            confirmButtonText: 'Aceptar'
+          });
+          this.showModalOrden = false;
+          this.isEditOrderMode = false;
+          this.cargarOrdenesCompra();
+          this.cargarHistorialOrdenes();
+        },
+        error: (error) => {
+          console.error('Error:', error);
+          Swal.fire({
+            title: 'Error',
+            text: error.response?.data?.message || error.message || 'No se pudo actualizar la orden',
+            icon: 'error',
+            confirmButtonText: 'Aceptar'
+          });
+        }
+      });
+    } else {
+      // Crear nueva orden
+      this.api.crearOrdenCompra(datosOrden).subscribe({
+        next: () => {
+          Swal.fire({
+            title: 'Éxito',
+            text: 'Orden de compra creada correctamente',
+            icon: 'success',
+            confirmButtonText: 'Aceptar'
+          });
+          this.showModalOrden = false;
+          this.cargarOrdenesCompra();
+        },
+        error: (error) => {
+          console.error('Error:', error);
+          Swal.fire({
+            title: 'Error',
+            text: error.response?.data?.message || error.message || 'No se pudo crear la orden',
+            icon: 'error',
+            confirmButtonText: 'Aceptar'
+          });
+        }
+      });
+    }
   }
 
   /**

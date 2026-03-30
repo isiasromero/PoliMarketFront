@@ -19,58 +19,62 @@ import Swal from 'sweetalert2';
 export class AdminComponent implements OnInit {
   // ========== DATOS ==========
   autorizaciones: any[] = [];
+  vendedoresAutorizados: any[] = [];
+  vendedores: any[] = [];
   loading = false;
-  sellerId = 1;
+  sellerId: number = 1;
+
+  // ========== MODALES ==========
+  mostrarModalAutorizacion = false;
+  mostrarModalRevocarAuth = false;
+  vendedorSeleccionado: any = null;
+  autorizacionesSeleccionadas: Set<number> = new Set();
+  autorizacionesDelVendedor: any[] = [];
+  formAutorizacion: any = {
+    sellerId: '',
+    system: '',
+    descripcion: ''
+  };
+
+  // ========== SISTEMAS DISPONIBLES ==========
+  sistemasDisponibles = [
+    { value: 'VENTAS', label: 'Módulo de Ventas' },
+    { value: 'INVENTARIO', label: 'Gestión de Inventario' },
+    { value: 'PROVEEDORES', label: 'Módulo de Proveedores' },
+    { value: 'ENTREGAS', label: 'Módulo de Entregas' },
+    { value: 'RRHH', label: 'Administración RRHH' }
+  ];
 
   // ========== CONFIGURACIÓN DataTable ==========
   tableColumns: TableColumn[] = [
     {
-      key: 'id',
-      label: 'ID',
-      width: '80px',
-      sortable: true,
-      formatter: (value) => `#${value}`
-    },
-    {
-      key: 'sellerId',
+      key: 'name',
       label: 'Vendedor',
-      width: '120px',
+      width: '180px',
       sortable: true,
-      formatter: (value) => `Vendedor #${value}`
+      searchable: true,
+      formatter: (value) => value || '-'
     },
     {
-      key: 'system',
-      label: 'Sistema',
-      width: '150px',
+      key: 'systems',
+      label: 'Sistemas Autorizados',
+      width: '280px',
+      sortable: true,
+      searchable: true,
+      formatter: (value: string) => value ? value.split(', ').map(s => s.trim()).join(' • ') : 'Sin autorizar'
+    },
+    {
+      key: 'authCount',
+      label: 'Total de Autorizaciones',
+      width: '140px',
       sortable: true,
       template: 'badge',
-      badgeColor: () => 'badge-secondary'
-    },
-    {
-      key: 'authorizationDate',
-      label: 'Fecha',
-      width: '130px',
-      sortable: true,
-      template: 'date'
-    },
-    {
-      key: 'status',
-      label: 'Estado',
-      width: '130px',
-      sortable: true,
-      template: 'badge',
-      formatter: (value) => this.getStatusText(value),
-      badgeColor: (value) => this.getStatusBadgeColor(value)
+      badgeColor: () => 'badge-primary',
+      formatter: (value) => value.toString()
     }
   ];
 
   tableActions: TableAction[] = [
-    {
-      type: 'view',
-      icon: 'fa-eye',
-      label: 'Ver detalles',
-      color: 'btn-outline-primary'
-    },
     {
       type: 'revoke',
       icon: 'fa-ban',
@@ -83,59 +87,179 @@ export class AdminComponent implements OnInit {
   constructor(private api: PolimarketService) {}
 
   ngOnInit() {
-    this.cargarAutorizaciones();
+    this.cargarVendedores();
   }
 
   /**
-   * Carga las autorizaciones del vendedor
+   * Carga la lista de vendedores disponibles y luego las autorizaciones
+   */
+  cargarVendedores() {
+    this.api.getVendedores().subscribe({
+      next: (data: any) => {
+        this.vendedores = Array.isArray(data) ? data : (data?.data || []);
+        // Cargar autorizaciones DESPUÉS de que los vendedores estén listos
+        this.cargarAutorizaciones();
+      },
+      error: (error) => {
+        console.error('Error cargando vendedores:', error);
+        this.vendedores = [];
+        // Cargar autorizaciones de todas formas
+        this.cargarAutorizaciones();
+      }
+    });
+  }
+
+  /**
+   * Carga todas las autorizaciones del sistema (solo activas)
    */
   cargarAutorizaciones() {
     this.loading = true;
-    this.api.getAutorizacionesVendedor(this.sellerId).subscribe({
+    this.api.obtenerTodasAutorizaciones().subscribe({
       next: (data) => {
-        this.autorizaciones = data;
+        // Filtrar solo autorizaciones activas (no revocadas)
+        const autorizacionesActivas = data.filter((auth: any) => auth.status !== 'REVOKED');
+        this.autorizaciones = autorizacionesActivas;
+        this.procesarVendedoresAutorizados(autorizacionesActivas);
         this.loading = false;
       },
       error: (error) => {
         console.error('Error:', error);
+        this.autorizaciones = [];
+        this.vendedoresAutorizados = [];
         this.loading = false;
       }
     });
   }
 
   /**
-   * Filtra autorizaciones por vendedor
+   * Procesa las autorizaciones para extraer vendedores únicos
    */
-  filtrarAutorizaciones() {
-    this.cargarAutorizaciones();
+  private procesarVendedoresAutorizados(autorizaciones: any[]) {
+    const vendedoresUnicosMap = new Map();
+
+    autorizaciones.forEach((auth: any) => {
+      if (!vendedoresUnicosMap.has(auth.sellerId)) {
+        // Encontrar el nombre del vendedor buscando en el array
+        let nombre = `Vendedor #${auth.sellerId}`;
+
+        const vendedor = this.vendedores.find((v: any) => v.id === auth.sellerId);
+        if (vendedor) {
+          // Intentar diferentes campos de nombre
+          nombre = vendedor.name
+            || vendedor.firstName
+            || vendedor.first_name
+            || `${vendedor.firstName || ''} ${vendedor.lastName || ''}`.trim()
+            || `${vendedor.first_name || ''} ${vendedor.last_name || ''}`.trim()
+            || nombre;
+        }
+
+        vendedoresUnicosMap.set(auth.sellerId, {
+          id: auth.sellerId,
+          name: nombre,
+          authCount: 0,
+          systems: new Set()
+        });
+      }
+
+      const vendedorData = vendedoresUnicosMap.get(auth.sellerId);
+      vendedorData.authCount++;
+      vendedorData.systems.add(auth.targetSystem);
+    });
+
+    this.vendedoresAutorizados = Array.from(vendedoresUnicosMap.values()).map((v: any) => ({
+      ...v,
+      systems: Array.from(v.systems).join(', ')
+    }));
   }
 
   /**
-   * Recarga todas las autorizaciones (limpia el filtro)
+   * Recarga todas las autorizaciones
    */
   recargarAutorizaciones() {
     this.cargarAutorizaciones();
   }
 
   /**
-   * Limpia los filtros y carga todas las autorizaciones
+   * Abre modal para crear una nueva autorización
    */
-  limpiarFiltros() {
-    this.sellerId = 1;
-    this.cargarAutorizaciones();
+  abrirFormularioNuevaAutorizacion() {
+    this.formAutorizacion = {
+      sellerId: '',
+      system: '',
+      descripcion: ''
+    };
+    this.mostrarModalAutorizacion = true;
   }
 
   /**
-   * Abre formulario para crear nueva autorización
+   * Cierra modal de crear autorización
    */
-  abrirFormularioNuevaAutorizacion() {
-    Swal.fire({
-      title: 'En Desarrollo',
-      text: 'La funcionalidad de crear nueva autorización está en desarrollo',
-      icon: 'info',
-      confirmButtonText: 'Aceptar'
+  cerrarModalAutorizacion() {
+    this.mostrarModalAutorizacion = false;
+    this.formAutorizacion = {
+      sellerId: '',
+      system: '',
+      descripcion: ''
+    };
+  }
+
+  /**
+   * Valida y guarda la nueva autorización
+   */
+  guardarAutorizacion() {
+    // Validaciones
+    if (!this.formAutorizacion.sellerId) {
+      Swal.fire('Error', 'Debes seleccionar un vendedor', 'error');
+      return;
+    }
+
+    if (!this.formAutorizacion.system) {
+      Swal.fire('Error', 'Debes seleccionar un sistema', 'error');
+      return;
+    }
+
+    // Preparar payload
+    const autorizacion = {
+      sellerId: parseInt(this.formAutorizacion.sellerId),
+      system: this.formAutorizacion.system,
+      employeeId: 1 // Por defecto, usar employeeId = 1 como indica el contexto
+    };
+
+    // Llamar API para crear autorización
+    this.crearAutorizacion(autorizacion);
+  }
+
+  /**
+   * Crea una nueva autorización llamando a la API
+   */
+  private crearAutorizacion(autorizacion: any) {
+    this.api.crearAutorizacion(autorizacion).subscribe({
+      next: (result: any) => {
+        Swal.fire(
+          'Éxito',
+          `Autorización creada para vendedor #${autorizacion.sellerId} en sistema ${autorizacion.system}`,
+          'success'
+        );
+        this.cerrarModalAutorizacion();
+        this.cargarAutorizaciones();
+      },
+      error: (error: any) => {
+        console.error('Error creando autorización:', error);
+        Swal.fire(
+          'Error',
+          error.error?.message || 'Error al crear autorización',
+          'error'
+        );
+      }
     });
-    // TODO: Implementar modal/formulario para crear autorización
+  }
+
+  /**
+   * Obtiene la etiqueta (label) de un sistema
+   */
+  getSystemLabel(systemValue: string): string {
+    const sistema = this.sistemasDisponibles.find(s => s.value === systemValue);
+    return sistema?.label || systemValue;
   }
 
   /**
@@ -165,61 +289,183 @@ export class AdminComponent implements OnInit {
   }
 
   /**
-   * Maneja las acciones del tabla (ver, revocar)
+   * Maneja las acciones del tabla (revocar)
    */
   onTableAction(event: { action: TableAction; row: any; rowIndex: number }) {
     const { action, row } = event;
 
     if (action.type === 'revoke') {
-      this.revocarAutorizacion(row.id);
-    } else if (action.type === 'view') {
-      this.verDetalles(row);
+      this.mostrarModalRevocar(row);
     }
   }
 
   /**
-   * Revoca una autorización
+   * Abre modal para seleccionar qué autorizaciones revocar
    */
-  private revocarAutorizacion(authId: number) {
-    this.api.revocarAutorizacion(authId).subscribe({
-      next: () => {
-        Swal.fire({
-          title: 'Éxito',
-          text: 'Autorización revocada exitosamente',
-          icon: 'success',
-          confirmButtonText: 'Aceptar'
-        });
-        this.cargarAutorizaciones();
-      },
-      error: (error) => {
-        console.error('Error al revocar:', error);
-        Swal.fire({
-          title: 'Error',
-          text: error.message,
-          icon: 'error',
-          confirmButtonText: 'Aceptar'
-        });
+  private mostrarModalRevocar(vendedor: any) {
+    // Obtener todas las autorizaciones de este vendedor
+    const autorizacionesVendedor = this.autorizaciones.filter(
+      (auth: any) => auth.sellerId === vendedor.id
+    );
+
+    if (autorizacionesVendedor.length === 0) {
+      Swal.fire({
+        title: 'Sin autorizaciones',
+        text: 'Este vendedor no tiene autorizaciones',
+        icon: 'info',
+        confirmButtonText: 'Aceptar'
+      });
+      return;
+    }
+
+    // Guardar vendedor y autorizaciones en el componente
+    this.vendedorSeleccionado = vendedor;
+    this.autorizacionesDelVendedor = autorizacionesVendedor;
+    this.autorizacionesSeleccionadas.clear();
+
+    // Marcar la primera por defecto
+    if (autorizacionesVendedor.length > 0) {
+      this.autorizacionesSeleccionadas.add(autorizacionesVendedor[0].id);
+    }
+
+    // Mostrar el modal
+    this.mostrarModalRevocarAuth = true;
+  }
+
+  /**
+   * Cierra modal de revocar autorizaciones
+   */
+  cerrarModalRevocar() {
+    this.mostrarModalRevocarAuth = false;
+    this.vendedorSeleccionado = null;
+    this.autorizacionesDelVendedor = [];
+    this.autorizacionesSeleccionadas.clear();
+  }
+
+  /**
+   * Alterna selección de una autorización
+   */
+  toggleAutorizacion(authId: number) {
+    if (this.autorizacionesSeleccionadas.has(authId)) {
+      this.autorizacionesSeleccionadas.delete(authId);
+    } else {
+      this.autorizacionesSeleccionadas.add(authId);
+    }
+  }
+
+  /**
+   * Revoca las autorizaciones seleccionadas
+   */
+  revocarSeleccionadas() {
+    if (this.autorizacionesSeleccionadas.size === 0) {
+      Swal.fire('Error', 'Selecciona al menos una autorización', 'error');
+      return;
+    }
+
+    const authIds = Array.from(this.autorizacionesSeleccionadas);
+    this.revocarMultiples(authIds);
+    this.cerrarModalRevocar();
+  }
+
+  /**
+   * Revoca múltiples autorizaciones
+   */
+  private revocarMultiples(authIds: number[]) {
+    let completadas = 0;
+    let errores = 0;
+    let mensajesError: string[] = [];
+
+    // Mostrar cargando
+    Swal.fire({
+      title: 'Revocando...',
+      html: `Procesando ${authIds.length} autorización(es)`,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      didOpen: () => {
+        Swal.showLoading();
       }
+    });
+
+    // Revocar cada una
+    authIds.forEach((authId: number) => {
+      this.api.revocarAutorizacion(authId).subscribe({
+        next: () => {
+          completadas++;
+          if (completadas + errores === authIds.length) {
+            this.finalizarRevocacion(completadas, errores, mensajesError);
+          }
+        },
+        error: (error) => {
+          errores++;
+          const mensaje = error?.error?.message || error?.message || 'Error desconocido';
+          mensajesError.push(mensaje);
+          console.error('Error revocando autorización #' + authId + ':', error);
+          if (completadas + errores === authIds.length) {
+            this.finalizarRevocacion(completadas, errores, mensajesError);
+          }
+        }
+      });
     });
   }
 
   /**
-   * Muestra los detalles de una autorización
+   * Finaliza el proceso de revocación
    */
-  private verDetalles(auth: any) {
-    Swal.fire({
-      title: 'Detalles de Autorización',
-      html: `
-        <div style="text-align: left;">
-          <p><strong>ID:</strong> #${auth.id}</p>
-          <p><strong>Vendedor:</strong> #${auth.sellerId}</p>
-          <p><strong>Sistema:</strong> ${auth.system}</p>
-          <p><strong>Estado:</strong> ${this.getStatusText(auth.status)}</p>
-          <p><strong>Fecha:</strong> ${new Date(auth.authorizationDate).toLocaleDateString('es-CO')}</p>
-        </div>
-      `,
-      icon: 'info',
-      confirmButtonText: 'Cerrar'
-    });
+  private finalizarRevocacion(completadas: number, errores: number, mensajesError: string[] = []) {
+    if (errores === 0) {
+      Swal.fire({
+        title: 'Éxito',
+        text: `Se revocaron ${completadas} autorización(es) exitosamente`,
+        icon: 'success',
+        confirmButtonText: 'Aceptar'
+      });
+    } else if (completadas === 0) {
+      // Todos los intentos fallaron
+      let htmlContent = `<div style="text-align: left;">
+        <p><strong>No se pudo completar la revocación</strong></p>`;
+
+      if (mensajesError.length > 0) {
+        htmlContent += '<p style="font-size: 0.9rem; color: #e11d48;"><strong>Errores:</strong></p><ul style="text-align: left;">';
+        mensajesError.forEach(msg => {
+          htmlContent += `<li style="margin-bottom: 0.5rem;">${msg}</li>`;
+        });
+        htmlContent += '</ul>';
+      }
+
+      htmlContent += '</div>';
+
+      Swal.fire({
+        title: 'Error',
+        html: htmlContent,
+        icon: 'error',
+        confirmButtonText: 'Aceptar'
+      });
+    } else {
+      // Algunos se completaron, otros fallaron
+      let htmlContent = `<div style="text-align: left;">
+        <p>✅ <strong>${completadas}</strong> revocada(s) exitosamente</p>
+        <p>❌ <strong>${errores}</strong> error(es)</p>`;
+
+      if (mensajesError.length > 0) {
+        htmlContent += '<p style="font-size: 0.9rem; color: #e11d48; margin-top: 1rem;"><strong>Errores:</strong></p><ul style="text-align: left; margin: 0.5rem 0;">';
+        mensajesError.forEach(msg => {
+          htmlContent += `<li style="margin-bottom: 0.5rem; font-size: 0.85rem;">${msg}</li>`;
+        });
+        htmlContent += '</ul>';
+      }
+
+      htmlContent += '</div>';
+
+      Swal.fire({
+        title: 'Parcial',
+        html: htmlContent,
+        icon: 'warning',
+        confirmButtonText: 'Aceptar'
+      });
+    }
+
+    // Recargar datos
+    this.cargarAutorizaciones();
   }
+
 }

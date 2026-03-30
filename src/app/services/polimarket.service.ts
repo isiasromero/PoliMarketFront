@@ -169,16 +169,7 @@ export class PolimarketService {
     return from(this.api.get('/inventory/products')).pipe(
       map(response => {
         const data = Array.isArray(response.data) ? response.data : (response.data?.data || []);
-        return data.map((producto: any) => ({
-          id: producto.id,
-          name: producto.name,
-          warehouse: 'N/A',
-          quantity: 0,
-          minimumStock: 0,
-          price: producto.unitPrice || 0,
-          description: producto.description,
-          category: producto.category
-        }));
+        return data;
       }),
       catchError(error => {
         console.error('Error obteniendo productos:', error);
@@ -228,20 +219,14 @@ export class PolimarketService {
 
   /**
    * Obtener stock por producto y almacén
-   * Combina información de productos con stock
+   * Retorna los datos crudos del stock sin enriquecimiento
+   * El componente se encargará de enriquecer con datos de productos y bodegas
    */
   getStock(): Observable<any[]> {
     return from(this.api.get('/inventory/stock')).pipe(
       map(response => {
         const data = Array.isArray(response.data) ? response.data : (response.data?.data || []);
-        return data.map((item: any) => ({
-          id: item.id || item.productId,
-          name: item.name || `Producto #${item.productId}`,
-          warehouse: item.warehouse || item.warehouseId || 'N/A',
-          quantity: item.availableQuantity || item.quantity || 0,
-          minimumStock: item.minimumQuantity || item.minimumStock || 0,
-          price: item.price || 0
-        }));
+        return data;
       }),
       catchError(error => {
         console.error('Error obteniendo stock:', error);
@@ -271,6 +256,10 @@ export class PolimarketService {
       map(response => response.data),
       catchError(error => {
         console.error('Error registrando entrada:', error);
+        // Extraer el error message desde la respuesta del servidor
+        if (error.response && error.response.data && error.response.data.error) {
+          throw { error: { message: error.response.data.error } };
+        }
         throw error;
       })
     );
@@ -284,6 +273,10 @@ export class PolimarketService {
       map(response => response.data),
       catchError(error => {
         console.error('Error registrando salida:', error);
+        // Extraer el error message desde la respuesta del servidor
+        if (error.response && error.response.data && error.response.data.error) {
+          throw { error: { message: error.response.data.error } };
+        }
         throw error;
       })
     );
@@ -338,6 +331,19 @@ export class PolimarketService {
       map(response => response.data),
       catchError(error => {
         console.error('Error recibiendo orden:', error);
+        throw error;
+      })
+    );
+  }
+
+  /**
+   * Actualizar orden de compra
+   */
+  actualizarOrdenCompra(orderId: number, orden: any): Observable<any> {
+    return from(this.api.patch(`/suppliers/purchase-orders/${orderId}`, orden)).pipe(
+      map(response => response.data),
+      catchError(error => {
+        console.error('Error actualizando orden:', error);
         throw error;
       })
     );
@@ -474,6 +480,19 @@ export class PolimarketService {
       map(response => response.data),
       catchError(error => {
         console.error('Error creando autorización:', error);
+        throw error;
+      })
+    );
+  }
+
+  /**
+   * Obtener todas las autorizaciones en el sistema
+   */
+  obtenerTodasAutorizaciones(): Observable<any[]> {
+    return from(this.api.get(`/admin/authorizations`)).pipe(
+      map(response => response.data),
+      catchError(error => {
+        console.error('Error obteniendo autorizaciones:', error);
         throw error;
       })
     );

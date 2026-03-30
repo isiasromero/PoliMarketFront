@@ -46,7 +46,7 @@
       <div class="card">
         <div class="card-header bg-light">
           <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">
+            <h5 class="card-title mb-0" style="color: #000;">
               <i class="fas fa-box me-2"></i>
               Lista de Productos
             </h5>
@@ -67,11 +67,11 @@
         <div class="card-body p-0">
           <app-data-table
             [data]="productos"
-            [columns]="tableColumns"
+            [columns]="productosColumns"
             [actions]="tableActions"
             [loading]="loading"
             [paginationConfig]="{ pageSize: 20 }"
-            [searchKeys]="['name', 'warehouse', 'id']"
+            [searchKeys]="['name', 'category', 'id']"
             emptyMessage="No hay productos registrados"
             (actionTriggered)="onTableAction($event)">
           </app-data-table>
@@ -86,21 +86,33 @@
       <div class="card">
         <div class="card-header bg-light">
           <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">
+            <h5 class="card-title mb-0" style="color: #000;">
               <i class="fas fa-barcode me-2"></i>
               Stock por Bodega
             </h5>
-            <button
-              class="btn btn-sm btn-outline-primary"
-              (click)="cargarStock()">
-              <i class="fas fa-sync me-2"></i>Refrescar
-            </button>
+            <div class="d-flex gap-2">
+              <button
+                class="btn btn-sm btn-success"
+                (click)="abrirModalEntrada()">
+                <i class="fas fa-arrow-down me-2"></i>Registrar Entrada
+              </button>
+              <button
+                class="btn btn-sm btn-warning"
+                (click)="abrirModalSalida()">
+                <i class="fas fa-arrow-up me-2"></i>Registrar Salida
+              </button>
+              <button
+                class="btn btn-sm btn-outline-primary"
+                (click)="cargarStock()">
+                <i class="fas fa-sync me-2"></i>Refrescar
+              </button>
+            </div>
           </div>
         </div>
         <div class="card-body p-0">
           <app-data-table
             [data]="stock"
-            [columns]="tableColumns"
+            [columns]="productosColumns"
             [loading]="loading"
             [paginationConfig]="{ pageSize: 20 }"
             [searchKeys]="['name', 'warehouse', 'id']"
@@ -265,5 +277,179 @@
     </div>
   </div>
   <div class="modal-backdrop fade" [class.show]="mostrarModalEditar" *ngIf="mostrarModalEditar" style="z-index: 1040;"></div>
+
+  <!-- Modal Registrar Entrada de Inventario -->
+  <div class="modal fade" [class.show]="mostrarModalEntrada" [style.display]="mostrarModalEntrada ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-arrow-down me-2"></i>Registrar Entrada de Inventario</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalEntrada()"></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="guardarEntrada()">
+            <div class="mb-3">
+              <label class="form-label fw-500">Seleccionar Producto <span class="text-danger">*</span></label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formEntrada.productId"
+                name="productId"
+                required>
+                <option value="">-- Elige un producto --</option>
+                <option *ngFor="let producto of productos" [value]="producto.id">
+                  {{ producto.name }} (ID: #{{ producto.id }})
+                </option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Cantidad a Ingresar <span class="text-danger">*</span></label>
+              <input
+                type="number"
+                class="form-control form-control-lg"
+                [(ngModel)]="formEntrada.cantidad"
+                name="cantidad"
+                placeholder="Cantidad"
+                min="1"
+                step="1"
+                required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Bodega</label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formEntrada.warehouseId"
+                name="warehouseId">
+                <option [value]="1">Bodega 1</option>
+                <option [value]="2">Bodega 2</option>
+                <option [value]="3">Bodega 3</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalEntrada()">Cancelar</button>
+          <button type="button" class="btn btn-success" (click)="guardarEntrada()">
+            <i class="fas fa-check me-2"></i>Registrar Entrada
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalEntrada" *ngIf="mostrarModalEntrada" style="z-index: 1040;"></div>
+
+  <!-- Modal Registrar Salida de Inventario -->
+  <div class="modal fade" [class.show]="mostrarModalSalida" [style.display]="mostrarModalSalida ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-arrow-up me-2"></i>Registrar Salida de Inventario</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalSalida()"></button>
+        </div>
+        <div class="modal-body">
+          <form (ngSubmit)="guardarSalida()">
+            <div class="mb-3">
+              <label class="form-label fw-500">Seleccionar Producto <span class="text-danger">*</span></label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formSalida.productId"
+                name="productId"
+                required>
+                <option value="">-- Elige un producto --</option>
+                <option *ngFor="let producto of productos" [value]="producto.id">
+                  {{ producto.name }} (ID: #{{ producto.id }}) - Stock: {{ producto.quantity }} unidades
+                </option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Cantidad a Sacar <span class="text-danger">*</span></label>
+              <input
+                type="number"
+                class="form-control form-control-lg"
+                [(ngModel)]="formSalida.cantidad"
+                name="cantidad"
+                placeholder="Cantidad"
+                min="1"
+                step="1"
+                required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Bodega</label>
+              <select
+                class="form-select form-select-lg"
+                [(ngModel)]="formSalida.warehouseId"
+                name="warehouseId">
+                <option [value]="1">Bodega 1</option>
+                <option [value]="2">Bodega 2</option>
+                <option [value]="3">Bodega 3</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalSalida()">Cancelar</button>
+          <button type="button" class="btn btn-warning" (click)="guardarSalida()">
+            <i class="fas fa-check me-2"></i>Registrar Salida
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalSalida" *ngIf="mostrarModalSalida" style="z-index: 1040;"></div>
+
+  <!-- Modal Detalles de Producto -->
+  <div class="modal fade" [class.show]="mostrarModalDetallesProducto" [style.display]="mostrarModalDetallesProducto ? 'block' : 'none'" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Detalles de Producto</h5>
+          <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cerrarModalDetallesProducto()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3" *ngIf="productoSeleccionado">
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">ID Producto</label>
+              <p class="mb-0"><strong>#{{ productoSeleccionado.id }}</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Categoría</label>
+              <p class="mb-0"><strong>{{ productoSeleccionado.category || 'Sin categoría' }}</strong></p>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Nombre Producto</label>
+              <p class="mb-0"><strong>{{ productoSeleccionado.name }}</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Precio Unitario</label>
+              <p class="mb-0"><strong>${{ productoSeleccionado.price || productoSeleccionado.unitPrice || 0 | number:'1.2-2' }}</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Bodega</label>
+              <p class="mb-0"><strong>{{ productoSeleccionado.warehouse || 'N/A' }}</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Cantidad Actual</label>
+              <p class="mb-0"><strong>{{ productoSeleccionado.quantity || 0 }} unidades</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Stock Mínimo</label>
+              <p class="mb-0"><strong>{{ productoSeleccionado.minimumStock || 0 }} unidades</strong></p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500 text-secondary" style="font-size: 0.85rem;">Déficit de Stock</label>
+              <p class="mb-0">
+                <strong [style.color]="(Math.max(0, (productoSeleccionado.minimumStock || 0) - (productoSeleccionado.quantity || 0)) > 0) ? '#ef4444' : '#10b981'">
+                  {{ Math.max(0, (productoSeleccionado.minimumStock || 0) - (productoSeleccionado.quantity || 0)) }} unidades
+                </strong>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModalDetallesProducto()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="mostrarModalDetallesProducto" *ngIf="mostrarModalDetallesProducto" style="z-index: 1040;"></div>
 
 </div>

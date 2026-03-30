@@ -84,7 +84,8 @@
       <div class="modal-content bg-dark text-white">
         <div class="modal-header border-bottom" [style.border-color]="'#334155'">
           <h5 class="modal-title">
-            <i class="fas fa-plus me-2"></i>Nueva Orden de Compra
+            <i [class]="'fas ' + (isEditOrderMode ? 'fa-edit' : 'fa-plus') + ' me-2'"></i>
+            {{ isEditOrderMode ? 'Editar Orden de Compra #' + modalOrden.id : 'Nueva Orden de Compra' }}
           </h5>
           <button type="button" class="btn-close btn-close-white" (click)="cerrarModalOrden()"></button>
         </div>
@@ -170,7 +171,7 @@
             Cancelar
           </button>
           <button type="button" class="btn btn-success" (click)="guardarOrden()">
-            <i class="fas fa-save me-2"></i>Crear Orden
+            <i class="fas fa-save me-2"></i>{{ isEditOrderMode ? 'Guardar Cambios' : 'Crear Orden' }}
           </button>
         </div>
       </div>

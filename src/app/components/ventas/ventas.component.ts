@@ -28,6 +28,25 @@ export class VentasComponent implements OnInit {
   quantity = 1;
   activeTab: string = 'clientes';
 
+  // ========== MODAL BÚSQUEDA VENDEDOR ==========
+  mostrarModalBuscador = false;
+  sellerIdBuscador = 1;
+
+  // ========== MODAL NUEVA VENTA ==========
+  mostrarModalVenta = false;
+  buscadorCliente = '';
+  modalVenta = {
+    clienteId: '',
+    vendedorId: '',
+    productoId: '',
+    cantidad: 1,
+    precio: 0
+  };
+
+  // ========== MODAL DETALLES VENTA ==========
+  mostrarModalDetalles = false;
+  ventaSeleccionada: any = null;
+
   // ========== MODAL CLIENTES ==========
   modalCliente = {
     isOpen: false,
@@ -289,97 +308,115 @@ export class VentasComponent implements OnInit {
   /**
    * Muestra los detalles de una venta
    */
+  /**
+   * Abre modal con detalles de venta
+   */
   private verVentaDetalles(venta: any) {
-    const detalles = venta.details?.map((d: any) =>
-      `<li>${d.quantity}x Producto ${d.productId} @ $${d.unitPrice}</li>`
-    ).join('') || '<li>Sin items</li>';
+    this.ventaSeleccionada = venta;
+    this.mostrarModalDetalles = true;
+  }
 
-    Swal.fire({
-      title: `Venta #${venta.id}`,
-      html: `
-        <div style="text-align: left;">
-          <p><strong>Fecha:</strong> ${new Date(venta.date).toLocaleDateString('es-CO')}</p>
-          <p><strong>Monto Total:</strong> $${venta.monto}</p>
-          <p><strong>Ítems:</strong></p>
-          <ul>${detalles}</ul>
-        </div>
-      `,
-      icon: 'info',
-      confirmButtonText: 'Cerrar'
-    });
+  /**
+   * Cierra modal de detalles de venta
+   */
+  cerrarModalDetalles() {
+    this.mostrarModalDetalles = false;
+    this.ventaSeleccionada = null;
+  }
+
+  /**
+   * Obtiene el nombre del vendedor por su ID
+   */
+  getVendedorNombre(vendedorId: number): string {
+    const vendedor = this.vendedores.find((v: any) => v.id === vendedorId);
+    return vendedor ? vendedor.name : `Vendedor #${vendedorId}`;
+  }
+
+  /**
+   * Obtiene el nombre del cliente por su ID
+   */
+  getClienteNombre(clienteId: number): string {
+    const cliente = this.clientes.find((c: any) => c.id === clienteId);
+    return cliente ? cliente.name : `Cliente #${clienteId}`;
+  }
+
+  /**
+   * Traduce el estado de la venta al español
+   */
+  getStatusText(status: string): string {
+    const statusMap: { [key: string]: string } = {
+      'CONFIRMED': 'Confirmado',
+      'PENDING': 'Pendiente',
+      'COMPLETED': 'Completado',
+      'CANCELLED': 'Cancelado'
+    };
+    return statusMap[status] || status;
   }
 
   /**
    * Abre modal para registrar nueva venta
    */
   abrirModalNuevaVenta() {
-    // Generar opciones de vendedores
-    const vendedoresOpciones = this.vendedores
-      .map(v => `<option value="${v.id}">${v.name || `Vendedor #${v.id}`}</option>`)
-      .join('');
-
-    // Generar opciones de productos
-    const productosOpciones = this.productos
-      .map(p => `<option value="${p.id}">${p.name || `Producto #${p.id}`}</option>`)
-      .join('');
-
-    Swal.fire({
-      title: 'Registrar Nueva Venta',
-      html: `
-        <div style="text-align: left; margin-top: 1rem;">
-          <div class="mb-3">
-            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #cbd5e1;">Vendedor</label>
-            <select id="vendedorId" class="form-control" style="background-color: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 0.5rem;">
-              <option value="">Selecciona un vendedor</option>
-              ${vendedoresOpciones}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #cbd5e1;">Producto</label>
-            <select id="productoId" class="form-control" style="background-color: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 0.5rem;">
-              <option value="">Selecciona un producto</option>
-              ${productosOpciones}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #cbd5e1;">Cantidad</label>
-            <input id="cantidad" type="number" class="form-control" placeholder="Ej: 1" min="1" value="${this.quantity}" style="background-color: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 0.5rem;">
-          </div>
-        </div>
-      `,
-      icon: 'info',
-      showCancelButton: true,
-      confirmButtonText: 'Registrar Venta',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#198754',
-      cancelButtonColor: '#6c757d'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        const vendedorId = parseInt((document.getElementById('vendedorId') as HTMLSelectElement)?.value || '0');
-        const productoId = parseInt((document.getElementById('productoId') as HTMLSelectElement)?.value || '0');
-        const cantidad = parseInt((document.getElementById('cantidad') as HTMLInputElement)?.value || '0');
-
-        if (vendedorId > 0 && productoId > 0 && cantidad > 0) {
-          this.registrarNuevaVenta(vendedorId, productoId, cantidad);
-        } else {
-          Swal.fire('Error', 'Por favor completa todos los campos con valores válidos', 'error');
-        }
-      }
-    });
+    this.modalVenta = {
+      clienteId: '',
+      vendedorId: '',
+      productoId: '',
+      cantidad: 1,
+      precio: 0
+    };
+    this.buscadorCliente = '';
+    this.mostrarModalVenta = true;
   }
 
   /**
-   * Registra una nueva venta
+   * Cierra modal de venta
    */
-  private registrarNuevaVenta(vendedorId: number, productoId: number, cantidad: number) {
+  cerrarModalVenta() {
+    this.mostrarModalVenta = false;
+    this.modalVenta = {
+      clienteId: '',
+      vendedorId: '',
+      productoId: '',
+      cantidad: 1,
+      precio: 0
+    };
+  }
+
+  /**
+   * Cuando se selecciona un producto, carga su precio automáticamente
+   */
+  onProductoSeleccionado() {
+    if (this.modalVenta.productoId) {
+      const producto = this.productos.find((p: any) => p.id === parseInt(this.modalVenta.productoId));
+      if (producto) {
+        this.modalVenta.precio = producto.unitPrice || producto.price || 0;
+      }
+    }
+  }
+
+  /**
+   * Registra una nueva venta desde el modal
+   */
+  guardarNuevaVenta() {
+    // Validaciones
+    if (!this.modalVenta.clienteId || !this.modalVenta.vendedorId || !this.modalVenta.productoId || this.modalVenta.cantidad <= 0) {
+      Swal.fire('Error', 'Por favor completa todos los campos correctamente', 'error');
+      return;
+    }
+
+    if (this.modalVenta.precio <= 0) {
+      Swal.fire('Error', 'El precio debe ser mayor a 0', 'error');
+      return;
+    }
+
     const saleData = {
-      sellerId: vendedorId,
-      clientId: 1, // Por defecto cliente 1 (puedes modificar)
+      sellerId: parseInt(this.modalVenta.vendedorId),
+      clientId: parseInt(this.modalVenta.clienteId),
       details: [
         {
-          productId: productoId,
-          quantity: cantidad,
-          unitPrice: 0 // Se calcula en backend
+          productId: parseInt(this.modalVenta.productoId),
+          quantity: this.modalVenta.cantidad,
+          unitPrice: this.modalVenta.precio
         }
       ]
     };
@@ -387,12 +424,75 @@ export class VentasComponent implements OnInit {
     this.api.crearVenta(saleData).subscribe({
       next: (result: any) => {
         Swal.fire('Éxito', 'Venta registrada correctamente', 'success');
+        this.cerrarModalVenta();
         this.cargarVentas();
       },
       error: (error: any) => {
-        Swal.fire('Error', error.error?.message || 'Error al registrar venta', 'error');
+        console.error('Error completo:', error);
+        console.error('error.error:', error.error);
+
+        // Intentar obtener el mensaje de error de diferentes estructuras
+        let mensajeError = 'Error al registrar venta';
+
+        // Estructura: { error: "mensaje" } (si error.error es string)
+        if (typeof error.error === 'string') {
+          mensajeError = error.error;
+        }
+        // Estructura: { error: { error: "mensaje" } }
+        else if (error.error?.error) {
+          mensajeError = error.error.error;
+        }
+        // Estructura: { error: { message: "mensaje" } }
+        else if (error.error?.message) {
+          mensajeError = error.error.message;
+        }
+        // Estructura anidada
+        else if (error.error?.details?.error) {
+          mensajeError = error.error.details.error;
+        }
+        // Error nativo
+        else if (error.message) {
+          mensajeError = error.message;
+        }
+
+        // Mostrar error con formato mejorado
+        Swal.fire({
+          title: 'Error al Registrar Venta',
+          html: `<div style="text-align: left;"><p>${mensajeError}</p></div>`,
+          icon: 'error',
+          confirmButtonText: 'Aceptar',
+          confirmButtonColor: '#dc3545'
+        });
       }
     });
+  }
+
+  /**
+   * Abre modal para buscar ventas por vendedor
+   */
+  abrirModalBuscador() {
+    this.sellerIdBuscador = this.sellerId;
+    this.mostrarModalBuscador = true;
+  }
+
+  /**
+   * Cierra modal de búsqueda
+   */
+  cerrarModalBuscador() {
+    this.mostrarModalBuscador = false;
+  }
+
+  /**
+   * Busca ventas del vendedor desde el modal
+   */
+  buscarDesdeModal() {
+    if (this.sellerIdBuscador && this.sellerIdBuscador > 0) {
+      this.sellerId = this.sellerIdBuscador;
+      this.cargarVentas();
+      this.cerrarModalBuscador();
+    } else {
+      Swal.fire('Error', 'Ingresa un ID de vendedor válido', 'error');
+    }
   }
 
   /**
